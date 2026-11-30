@@ -17,6 +17,8 @@ const { width: SCREEN_W } = Dimensions.get('window');
 const WIDGET_SIZE = 80;
 
 interface Props {
+  label?: string;
+  initialY?: number;
   remainingMs: number;
   isRunning: boolean;
   isFinished: boolean;
@@ -34,6 +36,8 @@ const RADIAL_ITEMS: RadialMenuItem[] = [
 ];
 
 export function FloatingWidget({
+  label,
+  initialY = 120,
   remainingMs,
   isRunning,
   isFinished,
@@ -43,7 +47,7 @@ export function FloatingWidget({
   onResetCounter,
   onDismiss,
 }: Props) {
-  const pan = useRef(new Animated.ValueXY({ x: SCREEN_W - WIDGET_SIZE - 16, y: 120 })).current;
+  const pan = useRef(new Animated.ValueXY({ x: SCREEN_W - WIDGET_SIZE - 16, y: initialY })).current;
   const [menuVisible, setMenuVisible] = useState(false);
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const blinkAnim = useRef(new Animated.Value(1)).current;
@@ -143,6 +147,11 @@ export function FloatingWidget({
           </TouchableOpacity>
         ) : (
           <>
+            {label ? (
+              <Text style={styles.label} numberOfLines={1}>
+                {label}
+              </Text>
+            ) : null}
             <Text style={[styles.time, isFinished && styles.timeFinished]}>
               {formatMs(remainingMs)}
             </Text>
@@ -183,6 +192,13 @@ const styles = StyleSheet.create({
   },
   timeFinished: {
     color: colors.success,
+  },
+  label: {
+    color: colors.textSecondary,
+    fontSize: 9,
+    fontWeight: '600',
+    maxWidth: WIDGET_SIZE - 16,
+    marginBottom: 1,
   },
   runningDot: {
     width: 6,

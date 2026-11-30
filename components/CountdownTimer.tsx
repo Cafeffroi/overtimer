@@ -7,12 +7,13 @@ import {
   StyleSheet,
   Switch,
   Platform,
+  Alert,
 } from 'react-native';
 import { colors, spacing, radii, shadows } from '../utils/theme';
-import { formatMs } from '../utils/formatTime';
-import { useCountdown } from '../hooks/useCountdown';
+import { durationLabel } from '../utils/formatTime';
+import { useCountdowns, Countdown } from '../hooks/useCountdowns';
 import { useTimerStore, SavedTimer } from '../store/timerStore';
-import { CircularProgress } from './CircularProgress';
+import { CountdownCard } from './CountdownCard';
 import { TimerForm } from './TimerForm';
 import { SavedTimersList } from './SavedTimersList';
 import { FloatingWidget } from './FloatingWidget';
@@ -20,10 +21,18 @@ import { QuickTimePicker } from './QuickTimePicker';
 // import * as Haptics from 'expo-haptics'; // Uncomment after install
 // import { useKeepAwake } from 'expo-keep-awake'; // Uncomment after install
 
+export const MAX_ACTIVE_TIMERS = 4;
+
+const notify = (title: string, message: string) => {
+  if (Platform.OS === 'web') {
+    window.alert(`${title}\n\n${message}`);
+  } else {
+    Alert.alert(title, message);
+  }
+};
+
 export function CountdownTimer() {
   const [formVisible, setFormVisible] = useState(false);
-  const [activeTimerId, setActiveTimerId] = useState<string | null>(null);
-  const [floatVisible, setFloatVisible] = useState(false);
 
   const seeThrough = useTimerStore((s) => s.seeThrough);
   const toggleSeeThrough = useTimerStore((s) => s.toggleSeeThrough);
@@ -32,150 +41,89 @@ export function CountdownTimer() {
   const addTimer = useTimerStore((s) => s.addTimer);
   const incrementStartCount = useTimerStore((s) => s.incrementStartCount);
   const resetStartCount = useTimerStore((s) => s.resetStartCount);
+  const savedTimers = useTimerStore((s) => s.savedTimers);
 
-  const onFinish = useCallback(() => {
+  const onFinish = useCallback((_c: Countdown) => {
     // Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   }, []);
 
-  const countdown = useCountdown({ onFinish });
+  const { countdowns, add, start, pause, reset, restart, remove, setFloatVisible } =
+    useCountdowns({ onFinish });
   // useKeepAwake();
 
+  const canAdd = countdowns.length < MAX_ACTIVE_TIMERS;
+  const openSavedIds = countdowns
+    .map((c) => c.savedTimerId)
+    .filter((id): id is string => id !== null);
+
+  const notifyLimit = () =>
+    notify('Timer limit reached', `You can run up to ${MAX_ACTIVE_TIMERS} timers at the same time. Close one to open another.`);
+
   const handleSelectTimer = (timer: SavedTimer) => {
-    countdown.configure(timer.durationMs);
-    setActiveTimerId(timer.id);
+    if (openSavedIds.includes(timer.id)) return;
+    if (!canAdd) return notifyLimit();
+    add({ savedTimerId: timer.id, label: timer.title, durationMs: timer.durationMs });
   };
 
-  /** Fresh start — increments the counter */
-  const handleStart = () => {
-    countdown.start();
-    setFloatVisible(true);
-    if (activeTimerId) {
-      incrementStartCount(activeTimerId);
-    }
+  const handleStart = (c: Countdown) => {
+    start(c.key);
+    if (c.savedTimerId) incrementStartCount(c.savedTimerId);
   };
 
-  /** Resume from pause — does NOT increment the counter */
-  const handleResume = () => {
-    countdown.start();
+  const handleRestart = (c: Countdown) => {
+    restart(c.key);
+    if (c.savedTimerId) incrementStartCount(c.savedTimerId);
   };
 
-  /** Restart after finished — counts as a new start */
-  const handleRestart = () => {
-    countdown.restart();
-    if (activeTimerId) {
-      incrementStartCount(activeTimerId);
-    }
-  };
-
-  const handleResetCounter = () => {
-    if (activeTimerId) {
-      resetStartCount(activeTimerId);
-    }
+  const handleResetCounter = (c: Countdown) => {
+    if (c.savedTimerId) resetStartCount(c.savedTimerId);
   };
 
   const handleSaveNew = (title: string, durationMs: number) => {
     const id = addTimer(title, durationMs);
-    countdown.configure(durationMs);
-    setActiveTimerId(id);
+    if (canAdd) add({ savedTimerId: id, label: title, durationMs });
   };
 
-  /** Quick one-time start without saving */
   const handleQuickStart = (durationMs: number) => {
-    setActiveTimerId(null);
-    countdown.startWith(durationMs);
-    setFloatVisible(true);
+    if (!canAdd) return notifyLimit();
+    add({ savedTimerId: null, label: `Quick · ${durationLabel(durationMs)}`, durationMs, autoStart: true });
   };
 
-  const isActive = countdown.status === 'running' || countdown.status === 'paused';
-  const isFinished = countdown.status === 'finished';
-  const ringColor = isFinished ? colors.ringComplete : colors.ringActive;
-  const containerOpacity = seeThrough && isActive ? 0.6 : 1;
+  const startCountOf = (c: Countdown) =>
+    savedTimers.find((t) => t.id === c.savedTimerId)?.startCount ?? 0;
 
-  // Get current start count for display
-  const savedTimers = useTimerStore((s) => s.savedTimers);
-  const activeTimer = savedTimers.find((t) => t.id === activeTimerId);
-  const currentCount = activeTimer?.startCount ?? 0;
+  const anyActive = countdowns.some((c) => c.status === 'running' || c.status === 'paused');
+  const containerOpacity = seeThrough && anyActive ? 0.6 : 1;
 
   return (
     <View style={[styles.container, { opacity: containerOpacity }]}>
-      {/* ── Timer Display ───────────────────────────────────── */}
-      <View style={styles.timerArea}>
-        <CircularProgress
-          size={260}
-          strokeWidth={8}
-          progress={isFinished ? 1 : countdown.progress}
-          color={ringColor}
-        >
-          <Text style={styles.time}>
-            {formatMs(countdown.remainingMs)}
-          </Text>
-          {isFinished && <Text style={styles.doneLabel}>Done!</Text>}
-        </CircularProgress>
-
-        {/* Start counter badge — fixed height container */}
-        <View style={styles.counterContainer}>
-          {showStartCount && activeTimerId && currentCount > 0 && (
-            <View style={styles.counterBadge}>
-              <Text style={styles.counterText}>×{currentCount}</Text>
-              <TouchableOpacity
-                onPress={handleResetCounter}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              >
-                <Text style={styles.counterReset}>↺</Text>
-              </TouchableOpacity>
-            </View>
-          )}
+      {countdowns.length > 0 && (
+        <View style={styles.activeList}>
+          {countdowns.map((c) => (
+            <CountdownCard
+              key={c.key}
+              countdown={c}
+              startCount={startCountOf(c)}
+              showStartCount={showStartCount}
+              onStart={() => handleStart(c)}
+              onResume={() => start(c.key)}
+              onPause={() => pause(c.key)}
+              onReset={() => reset(c.key)}
+              onRestart={() => handleRestart(c)}
+              onRemove={() => remove(c.key)}
+              onResetCounter={() => handleResetCounter(c)}
+            />
+          ))}
         </View>
-      </View>
+      )}
 
-      {/* ── Controls ────────────────────────────────────────── */}
       <View style={styles.controls}>
-        {countdown.status === 'idle' && countdown.totalMs > 0 && (
-          <TouchableOpacity style={styles.btnPrimary} onPress={handleStart}>
-            <Text style={styles.btnPrimaryText}>Start</Text>
-          </TouchableOpacity>
-        )}
-
-        {countdown.status === 'running' && (
-          <TouchableOpacity style={styles.btnSecondary} onPress={countdown.pause}>
-            <Text style={styles.btnSecondaryText}>Pause</Text>
-          </TouchableOpacity>
-        )}
-
-        {countdown.status === 'paused' && (
-          <View style={styles.controlGroup}>
-            <View style={styles.controlRow}>
-              <TouchableOpacity style={styles.btnSecondary} onPress={countdown.reset}>
-                <Text style={styles.btnSecondaryText}>Reset</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.btnPrimary} onPress={handleResume}>
-                <Text style={styles.btnPrimaryText}>Resume</Text>
-              </TouchableOpacity>
-            </View>
-            <TouchableOpacity onPress={() => { countdown.clear(); setActiveTimerId(null); setFloatVisible(false); }}>
-              <Text style={styles.newTimerLink}>New timer...</Text>
-            </TouchableOpacity>
-          </View>
-        )}
-
-        {isFinished && (
-          <View style={styles.controlGroup}>
-            <View style={styles.controlRow}>
-              <TouchableOpacity style={styles.btnSecondary} onPress={countdown.reset}>
-                <Text style={styles.btnSecondaryText}>Reset</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.btnPrimary} onPress={handleRestart}>
-                <Text style={styles.btnPrimaryText}>Restart</Text>
-              </TouchableOpacity>
-            </View>
-            <TouchableOpacity onPress={() => { countdown.clear(); setActiveTimerId(null); setFloatVisible(false); }}>
-              <Text style={styles.newTimerLink}>New timer...</Text>
-            </TouchableOpacity>
-          </View>
-        )}
-
-        {countdown.totalMs === 0 && (
+        {canAdd ? (
           <QuickTimePicker onStart={handleQuickStart} />
+        ) : (
+          <Text style={styles.limitText}>
+            {MAX_ACTIVE_TIMERS} timers running — close one to add another
+          </Text>
         )}
       </View>
 
@@ -209,28 +157,31 @@ export function CountdownTimer() {
             <Text style={styles.addBtn}>+ New</Text>
           </TouchableOpacity>
         </View>
-        <SavedTimersList onSelectTimer={handleSelectTimer} />
+        <SavedTimersList onSelectTimer={handleSelectTimer} activeIds={openSavedIds} />
       </View>
 
-      {/* ── Timer Form Modal ────────────────────────────────── */}
       <TimerForm
         visible={formVisible}
         onClose={() => setFormVisible(false)}
         onSave={handleSaveNew}
       />
 
-      {/* ── Floating Widget ─────────────────────────────────── */}
-      {floatVisible && (countdown.status === 'running' || countdown.status === 'paused' || countdown.status === 'finished') && (
-        <FloatingWidget
-          remainingMs={countdown.remainingMs}
-          isRunning={countdown.status === 'running'}
-          isFinished={countdown.status === 'finished'}
-          seeThrough={seeThrough}
-          onReset={() => countdown.reset()}
-          onRestart={handleRestart}
-          onResetCounter={handleResetCounter}
-          onDismiss={() => setFloatVisible(false)}
-        />
+      {countdowns.map((c, index) =>
+        c.floatVisible && c.status !== 'idle' ? (
+          <FloatingWidget
+            key={c.key}
+            label={c.label}
+            initialY={120 + index * 92}
+            remainingMs={c.remainingMs}
+            isRunning={c.status === 'running'}
+            isFinished={c.status === 'finished'}
+            seeThrough={seeThrough}
+            onReset={() => reset(c.key)}
+            onRestart={() => handleRestart(c)}
+            onResetCounter={() => handleResetCounter(c)}
+            onDismiss={() => setFloatVisible(c.key, false)}
+          />
+        ) : null,
       )}
     </View>
   );
@@ -265,91 +216,23 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
   },
-  timerArea: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingTop: spacing.xl,
-    paddingBottom: spacing.xs,
-  },
-  time: {
-    color: colors.textPrimary,
-    fontSize: 48,
-    fontWeight: '200',
-    fontVariant: ['tabular-nums'],
-    letterSpacing: 2,
-  },
-  doneLabel: {
-    color: colors.success,
-    fontSize: 16,
-    fontWeight: '600',
-    marginTop: spacing.xs,
-  },
-  counterContainer: {
-    height: 36,
-    marginTop: spacing.sm,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  counterBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    backgroundColor: colors.bgCard,
+  activeList: {
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs + 2,
-    borderRadius: radii.full,
-  },
-  counterText: {
-    color: colors.secondary,
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  counterReset: {
-    color: colors.textDim,
-    fontSize: 18,
+    paddingTop: spacing.sm,
+    gap: spacing.sm,
   },
   controls: {
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.lg,
+    marginTop: spacing.lg,
     marginBottom: spacing.lg,
     minHeight: 120,
   },
-  controlRow: {
-    flexDirection: 'row',
-    gap: spacing.md,
-  },
-  controlGroup: {
-    alignItems: 'center',
-    gap: spacing.md,
-  },
-  newTimerLink: {
+  limitText: {
     color: colors.textDim,
     fontSize: 13,
-    textDecorationLine: 'underline',
-  },
-  btnPrimary: {
-    backgroundColor: colors.accent,
-    paddingHorizontal: spacing.xl + 8,
-    paddingVertical: spacing.sm + 6,
-    borderRadius: radii.full,
-    ...shadows.glow,
-  },
-  btnPrimaryText: {
-    color: '#fff',
-    fontSize: 18,
-    fontWeight: '700',
-  },
-  btnSecondary: {
-    backgroundColor: colors.surface,
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.sm + 6,
-    borderRadius: radii.full,
-  },
-  btnSecondaryText: {
-    color: colors.textSecondary,
-    fontSize: 18,
-    fontWeight: '600',
+    textAlign: 'center',
   },
   options: {
     paddingHorizontal: spacing.lg,

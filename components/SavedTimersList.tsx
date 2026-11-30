@@ -15,9 +15,10 @@ import { SavedTimer, useTimerStore } from '../store/timerStore';
 
 interface Props {
   onSelectTimer: (timer: SavedTimer) => void;
+  activeIds?: string[];
 }
 
-export function SavedTimersList({ onSelectTimer }: Props) {
+export function SavedTimersList({ onSelectTimer, activeIds = [] }: Props) {
   const savedTimers = useTimerStore((s) => s.savedTimers);
   const removeTimer = useTimerStore((s) => s.removeTimer);
   const resetStartCount = useTimerStore((s) => s.resetStartCount);
@@ -44,7 +45,7 @@ export function SavedTimersList({ onSelectTimer }: Props) {
       contentContainerStyle={styles.list}
       renderItem={({ item }) => (
         <TouchableOpacity
-          style={styles.card}
+          style={[styles.card, activeIds.includes(item.id) && styles.cardActive]}
           onPress={() => onSelectTimer(item)}
           activeOpacity={0.7}
         >
@@ -110,6 +111,9 @@ const styles = StyleSheet.create({
     borderColor: colors.surface,
     position: 'relative',
     ...shadows.card,
+  },
+  cardActive: {
+    borderColor: colors.accent,
   },
   deleteBtn: {
     position: 'absolute',

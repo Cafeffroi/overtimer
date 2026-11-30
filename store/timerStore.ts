@@ -23,16 +23,8 @@ export interface SavedTimer {
   lastUsedAt: string | null;
 }
 
-export interface ChronometerSession {
-  id: string;
-  durationMs: number;
-  startedAt: string;
-  endedAt: string;
-}
-
 interface TimerState {
   savedTimers: SavedTimer[];
-  chronometerHistory: ChronometerSession[];
   seeThrough: boolean;
   showStartCount: boolean;
 }
@@ -46,8 +38,6 @@ interface TimerActions {
   ) => void;
   incrementStartCount: (id: string) => void;
   resetStartCount: (id: string) => void;
-  addChronometerSession: (durationMs: number, startedAt: string) => void;
-  clearChronometerHistory: () => void;
   toggleSeeThrough: () => void;
   toggleShowStartCount: () => void;
 }
@@ -63,7 +53,6 @@ const STORAGE_KEY = "float-timer-storage";
 
 const defaultState: TimerState = {
   savedTimers: [],
-  chronometerHistory: [],
   seeThrough: false,
   showStartCount: true,
 };
@@ -85,7 +74,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     AsyncStorage.getItem(STORAGE_KEY).then((raw) => {
       if (raw) {
         try {
-          const parsed = JSON.parse(raw);
+          const { chronometerHistory: _legacy, ...parsed } = JSON.parse(raw);
           setState((prev) => ({ ...prev, ...parsed }));
         } catch {}
       }
@@ -167,28 +156,6 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     }));
   }, []);
 
-  const addChronometerSession = useCallback(
-    (durationMs: number, startedAt: string) => {
-      setState((s) => ({
-        ...s,
-        chronometerHistory: [
-          {
-            id: generateId(),
-            durationMs,
-            startedAt,
-            endedAt: new Date().toISOString(),
-          },
-          ...s.chronometerHistory,
-        ].slice(0, 10),
-      }));
-    },
-    [],
-  );
-
-  const clearChronometerHistory = useCallback(() => {
-    setState((s) => ({ ...s, chronometerHistory: [] }));
-  }, []);
-
   const toggleSeeThrough = useCallback(() => {
     setState((s) => ({ ...s, seeThrough: !s.seeThrough }));
   }, []);
@@ -204,8 +171,6 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     updateTimer,
     incrementStartCount,
     resetStartCount,
-    addChronometerSession,
-    clearChronometerHistory,
     toggleSeeThrough,
     toggleShowStartCount,
   };

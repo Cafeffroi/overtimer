@@ -13,18 +13,6 @@ export const formatMs = (ms: number): string => {
   return `${pad(m)}:${pad(s)}`;
 };
 
-/** Format milliseconds to HH:MM:SS.cc (centiseconds) */
-export const formatMsDetailed = (ms: number): { main: string; cents: string } => {
-  const totalSeconds = Math.floor(ms / 1000);
-  const h = Math.floor(totalSeconds / 3600);
-  const m = Math.floor((totalSeconds % 3600) / 60);
-  const s = totalSeconds % 60;
-  const cs = Math.floor((ms % 1000) / 10);
-
-  const main = h > 0 ? `${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
-  return { main, cents: `.${pad(cs)}` };
-};
-
 /** Convert h/m/s to total milliseconds */
 export const toMs = (hours: number, minutes: number, seconds: number): number =>
   (hours * 3600 + minutes * 60 + seconds) * 1000;
@@ -47,15 +35,4 @@ export const durationLabel = (ms: number): string => {
   if (minutes > 0) parts.push(`${minutes}m`);
   if (seconds > 0 || parts.length === 0) parts.push(`${seconds}s`);
   return parts.join(' ');
-};
-
-/** Format a Date to a short time string */
-export const formatTimestamp = (date: Date): string => {
-  return new Date(date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-};
-
-/** Format a Date to date + time */
-export const formatDateTime = (date: Date): string => {
-  const d = new Date(date);
-  return `${d.toLocaleDateString([], { month: 'short', day: 'numeric' })} ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
 };
