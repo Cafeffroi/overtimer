@@ -3,12 +3,14 @@
 Cross-platform (iOS/Android) timer app. Repo: `https://github.com/Cafeffroi/overtimer`. First mobile project of the author (background: .NET / TypeScript web dev).
 
 ## Working conventions
+
 - Do not add comments to generated code
 - Return only the changed snippets, not whole files
 - Do not refactor working code without a clear gain
 - If a request is ambiguous, ask; when offering choices, prefix them with letters (A, B, C)
 
 ## Stack
+
 - Expo SDK 54, React Native, TypeScript
 - Expo Router (file-based routing)
 - State: React Context + AsyncStorage (`store/timerStore.ts`). Zustand was removed because v5 ships `import.meta.env`, which breaks Metro web bundling
@@ -19,6 +21,7 @@ Cross-platform (iOS/Android) timer app. Repo: `https://github.com/Cafeffroi/over
 - On web, `Switch` ignores `thumbColor` when on: `CountdownTimer` passes `activeThumbColor` via `webActiveThumb()`
 
 ## Structure
+
 ```
 app/
   index.tsx                 Redirect to /(tabs)/countdown
@@ -53,6 +56,7 @@ utils/
 ```
 
 ## Store API (`useTimerStore(selector)`)
+
 State: `savedTimers`, `seeThrough`, `showStartCount`, `vibrateOnFinish` (a legacy `chronometerHistory` key in storage is dropped on load)
 
 Actions: `addTimer(title, durationMs)` (returns id), `removeTimer`, `updateTimer`, `incrementStartCount`, `resetStartCount`, `toggleSeeThrough`, `toggleShowStartCount`, `toggleVibrateOnFinish`
@@ -60,6 +64,7 @@ Actions: `addTimer(title, durationMs)` (returns id), `removeTimer`, `updateTimer
 `SavedTimer`: `{ id, title, durationMs, startCount, createdAt, lastUsedAt }`
 
 ## `useCountdowns`
+
 - Manages a list of concurrent countdowns (`Countdown[]`), replaces the former single `useCountdown`
 - `Countdown`: `{ key, savedTimerId | null, label, totalMs, remainingMs, status, endTime, floatVisible, alerting }`
 - Wall-clock based (`endTime` vs `Date.now()`), one shared 50 ms interval only while at least one countdown is running, no drift
@@ -70,6 +75,7 @@ Actions: `addTimer(title, durationMs)` (returns id), `removeTimer`, `updateTimer
 - State is not persisted (in memory only)
 
 ## Behaviors already implemented
+
 - Multiple timers: up to `MAX_ACTIVE_TIMERS` (4, exported from `CountdownTimer.tsx`), shown as a vertical list of `CountdownCard`s. Hard cap for everyone (not a Pro feature)
 - Screen order in `CountdownTimer`: active cards, quick picker (replaced by a "limit reached" text at the cap, `minHeight: 120`), options (see-through, show start counter), saved timers list at the bottom (one-hand reach)
 - Quick preset → new card that starts immediately (label `Quick · 1m 30s`, no `savedTimerId`, no counter)
@@ -88,6 +94,7 @@ Actions: `addTimer(title, durationMs)` (returns id), `removeTimer`, `updateTimer
 - Deleting a saved timer asks for confirmation: `Alert.alert` on native, `window.confirm` on web
 
 ## System overlay (Android, `modules/overtimer-overlay`)
+
 - Local Expo module (Kotlin), autolinked from `modules/`. JS API in `modules/overtimer-overlay/index.ts` (`requireOptionalNativeModule`: null on iOS/web, every call is a no-op). Wired by `hooks/useSystemOverlay.ts`
 - Setting `floatOverApps` (persisted, Android-only row "Float over other apps"). Turning it on opens the system "Display over other apps" screen; the flag is set when the app returns active and `canDrawOverlays()` is true. If the permission is revoked later, the flag is reset on next resume
 - JS -> native: `syncOverlay(payload)` on every structural change (signature excludes `remainingMs` of running timers, so no 50 ms spam). Payload: settings + timers `{ key, label, totalMs, remainingMs, status, endTime, alerting, floatVisible }` + translated notification/restart labels
@@ -98,6 +105,7 @@ Actions: `addTimer(title, durationMs)` (returns id), `removeTimer`, `updateTimer
 - Verified on emulator (API 37): permission flow, FGS type, bubble over YouTube / home screen counting in background, vibration at zero, acknowledge, tap-to-restart without bringing the app to front, see-through alpha. Not yet verified by hand: pause/resume, double-tap rewind, long press, real phone
 
 ## Internationalization
+
 - English (default/fallback) and French, chosen from the phone's first preferred language at launch; no in-app language setting
 - Usage: `import { t } from '../i18n'` then `t.start`, `t.limitMessage(max)`. No library, plain typed objects
 - Units are translated too (`t.units`: fr uses `min`), used by `durationLabel` and `compactDurationLabel` (quick presets: `1m30` / `1min30`)
@@ -106,6 +114,7 @@ Actions: `addTimer(title, durationMs)` (returns id), `removeTimer`, `updateTimer
 - `expo-localization` is a native module: native builds need `npx expo prebuild --clean` + rebuild
 
 ## Ads switch
+
 - Single flag: `ads.config.json` `{ "enabled": false }`. It drives:
   - `components/AdBanner.tsx` / `AdBanner.web.tsx`: render nothing, the AdMob JS is never required
   - `app.config.js`: removes the `react-native-google-mobile-ads` config plugin and `NSUserTrackingUsageDescription` from `app.json`'s config
@@ -114,6 +123,7 @@ Actions: `addTimer(title, durationMs)` (returns id), `removeTimer`, `updateTimer
 - After any flip, regenerate the native folder (`npx expo prebuild -p android --clean`)
 
 ## Gotchas
+
 - `android/` and `ios/` are git-ignored (Continuous Native Generation): all native config lives in `app.json` / `app.config.js` / `react-native.config.js` and config plugins. Never hand-edit `android/`; regenerate with `npx expo prebuild --clean`. Keep the release keystore outside the repo
 - Metro resolves imports at bundle time, so a `try/catch` around `require` does not protect against native-only modules on web. Use platform files (`.web.tsx`)
 - AdMob does not work in Expo Go or on web. It needs a development build (`expo-dev-client`, `npx expo run:android` / `run:ios`)
@@ -123,6 +133,7 @@ Actions: `addTimer(title, durationMs)` (returns id), `removeTimer`, `updateTimer
 - The floating widget is currently in-app only (see Phase 2 below)
 
 ## Monetization model
+
 - Free: limited saved presets (3) + ad banner
 - OverTimer Pro, one-time purchase (~$2.99): unlimited presets + no ads
 - Implemented via RevenueCat with a single entitlement `pro`
@@ -130,6 +141,7 @@ Actions: `addTimer(title, durationMs)` (returns id), `removeTimer`, `updateTimer
 ## Next steps
 
 ### Before v1 on Google Play (decided: overlay ships in v1, Android first)
+
 - **Android system overlay (headline feature)**: implemented (see System overlay section). Remaining: test on a real phone, record the Play FGS demo video, screenshots.
 - Release prep done: `eas.json` (production = .aab, remote versionCode auto-increment), `store/listing.md` (EN/FR, lengths checked), `docs/privacy-policy.md` (EN/FR, contact francois.ringler@gmail.com, publisher Atomic Labs), `assets/store/feature-graphic.png` + `play-store-icon.png`
 - Still to do: publish the privacy policy (GitHub Pages from `/docs`), phone screenshots showing a bubble over another app, `eas init` (adds the EAS projectId to app.json)
@@ -137,6 +149,7 @@ Actions: `addTimer(title, durationMs)` (returns id), `removeTimer`, `updateTimer
 - Remove the unused iOS `UIBackgroundModes: audio` before any App Store submission
 
 ### Phase 1 — Pro gating in code (no store account needed)
+
 - `ProProvider` + `useProStatus()` hook exposing `isPro`
 - `__DEV__` toggle to flip Pro on/off
 - Enforce the free preset limit (3) in `addTimer` or at the UI level (`TimerForm` entry point), show an upgrade prompt when reached
@@ -144,19 +157,25 @@ Actions: `addTimer(title, durationMs)` (returns id), `removeTimer`, `updateTimer
 - Upgrade modal/screen with a purchase button and a "Restore purchases" button
 
 ### Phase 2 — Stores
+
 - Google Play Console ($25 one-time), Apple Developer Program ($99/year, can be delayed)
 - Create a non-consumable product "OverTimer Pro" in each store
 - RevenueCat account (free tier), link stores, create entitlement `pro`
 
 ### Phase 3 — Wire purchases
+
 - Install `react-native-purchases` and `expo-dev-client`
 - Initialize RevenueCat, back `useProStatus` with the real entitlement
 - Test with sandbox accounts
 
 ### Other pending work
+
 - Native floating overlay: Android `SYSTEM_ALERT_WINDOW` + overlay service; iOS Picture-in-Picture or Live Activities (iOS 16.1+)
 - Icons are generated from `assets/overtimer_icon.png` (412x462 source, a higher-res export would be sharper): `icon.png` 1024 opaque black (iOS/App Store), `store/play-store-icon.png` 512 opaque (Play listing), `adaptive-icon.png` (glyph 560px, inside the 66/108 safe zone) + `adaptive-icon-monochrome.png` on `#000000` (Android), `favicon.png` 48. Splash: `expo-splash-screen` plugin in `app.json` with `splash-logo.png` (1024 square, transparent, logo at 62% width so it fits Android 12+'s circular splash icon mask) on `#000000`
 - Tab bar is hidden (single tab). If tabs come back, swap the emoji icon placeholders for `@expo/vector-icons`
 - Uncomment haptics and keep-awake in `CountdownTimer` once `expo-haptics` and `expo-keep-awake` are installed
 - Replace AdMob placeholder IDs with real ones
 - Ideas parked for later: workout/routine chains, premium sounds pack, themes
+
+- The one fix to make: notification permission. On Android 13+, apps must declare and request POST_NOTIFICATIONS before showing notifications. Expo only adds it with expo-notifications, so it's missing here. The timers still run, but there's no visible "OverTimer — 1 active timer" notification to tap back into the app. That notification is also what users and Google reviewers expect from a background service. The fix is small: declare the permission in the overlay module and ask for it the first time "Float over other apps" is turned on.
+- also, what do you mean by "Long press opens OverTimer." shouldn't it open the radial menu ?
