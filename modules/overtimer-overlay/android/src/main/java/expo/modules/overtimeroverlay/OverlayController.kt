@@ -1,7 +1,6 @@
 package expo.modules.overtimeroverlay
 
 import android.content.Context
-import android.content.Intent
 import android.graphics.PixelFormat
 import android.os.Build
 import android.os.Handler
@@ -28,6 +27,7 @@ object OverlayController : BubbleView.Callbacks {
   private var vibrating = false
 
   private val bubbles = LinkedHashMap<String, Pair<BubbleView, WindowManager.LayoutParams>>()
+  private var menu: Pair<String, RadialMenuView>? = null
   private val positions = HashMap<String, Pair<Int, Int>>()
 
   var listener: ((Map<String, Any?>) -> Unit)? = null
@@ -72,6 +72,8 @@ object OverlayController : BubbleView.Callbacks {
   private fun renderBubbles() {
     val visible = visibleTimers()
     val keys = visible.map { it.key }.toSet()
+
+    if (menu?.first !in keys) closeMenu()
 
     bubbles.keys.filter { it !in keys }.forEach { key ->
       bubbles.remove(key)?.let { (view, _) ->
@@ -129,7 +131,7 @@ object OverlayController : BubbleView.Callbacks {
         t.remainingMs = (t.endTime - now).coerceAtLeast(0)
         if (t.remainingMs == 0L) {
           t.status = "finished"
-          t.alerting = payload.vibrateOnFinish
+          t.alerting = payload.vibrateOnFinish && t.floatVisible
           emit(t, "finish")
         }
       }
@@ -162,14 +164,14 @@ object OverlayController : BubbleView.Callbacks {
     listener?.invoke(timer.toEvent(action))
   }
 
-  private fun update(view: BubbleView, action: (OverlayTimer) -> String?) {
-    val timer = timers.find { it.key == view.key } ?: return
+  private fun update(key: String, action: (OverlayTimer) -> String?) {
+    val timer = timers.find { it.key == key } ?: return
     val name = action(timer) ?: return
     emit(timer, name)
     reconcile()
   }
 
-  override fun onTap(view: BubbleView) = update(view) { t ->
+  override fun onTap(view: BubbleView) = update(view.key) { t ->
     val now = System.currentTimeMillis()
     when {
       t.isFinished && t.alerting -> {
@@ -196,7 +198,7 @@ object OverlayController : BubbleView.Callbacks {
     }
   }
 
-  override fun onDoubleTap(view: BubbleView) = update(view) { t ->
+  override fun onDoubleTap(view: BubbleView) = update(view.key) { t ->
     if (t.isFinished) {
       null
     } else {
@@ -208,9 +210,44 @@ object OverlayController : BubbleView.Callbacks {
   }
 
   override fun onLongPress(view: BubbleView) {
-    val intent = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return
-    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
-    runCatching { context.startActivity(intent) }
+    val timer = visibleTimers().find { it.key == view.key } ?: return
+    closeMenu()
+    val items = listOf(
+      RadialMenuItem(payload.menuResetLabel, "↺", RadialMenuView.RESET_COLOR) { resetTimer(timer.key) },
+      RadialMenuItem(payload.menuResetCounterLabel, timer.startCount.toString(), RadialMenuView.RESET_COUNTER_COLOR) {
+        update(timer.key) { "resetCounter" }
+      },
+      RadialMenuItem(payload.menuCloseLabel, "✕", RadialMenuView.CLOSE_COLOR) { dismissBubble(timer.key) },
+    )
+    val params = WindowManager.LayoutParams(
+      WindowManager.LayoutParams.MATCH_PARENT,
+      WindowManager.LayoutParams.MATCH_PARENT,
+      WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+      WindowManager.LayoutParams.FLAG_DIM_BEHIND,
+      PixelFormat.TRANSLUCENT,
+    ).apply { dimAmount = 0.7f }
+    val menuView = RadialMenuView(context, items) { closeMenu() }
+    runCatching { windowManager.addView(menuView, params) }
+      .onSuccess { menu = timer.key to menuView }
+  }
+
+  private fun closeMenu() {
+    val (_, view) = menu ?: return
+    menu = null
+    runCatching { windowManager.removeView(view) }
+  }
+
+  private fun resetTimer(key: String) = update(key) { t ->
+    t.status = "idle"
+    t.remainingMs = t.totalMs
+    t.alerting = false
+    "reset"
+  }
+
+  private fun dismissBubble(key: String) = update(key) { t ->
+    t.floatVisible = false
+    t.alerting = false
+    "dismiss"
   }
 
   override fun onDrag(view: BubbleView, dx: Int, dy: Int) {

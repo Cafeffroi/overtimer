@@ -71,12 +71,21 @@ export function CountdownTimer() {
   } = useCountdowns({ onFinish, alertOnFinish: vibrateOnFinish });
   // useKeepAwake();
 
+  const startCountOf = useCallback(
+    (c: Countdown) => savedTimers.find((t) => t.id === c.savedTimerId)?.startCount ?? 0,
+    [savedTimers],
+  );
+
   const { overlaySupported, floatOverApps, toggleFloatOverApps } = useSystemOverlay({
     countdowns,
     applyExternal,
     onExternalRestart: (c) => {
       if (c.savedTimerId) incrementStartCount(c.savedTimerId);
     },
+    onExternalResetCounter: (c) => {
+      if (c.savedTimerId) resetStartCount(c.savedTimerId);
+    },
+    startCountOf,
   });
 
   const anyAlerting = countdowns.some((c) => c.alerting);
@@ -131,9 +140,6 @@ export function CountdownTimer() {
     if (!canAdd) return notifyLimit();
     add({ savedTimerId: null, label: t.quickLabel(durationLabel(durationMs)), durationMs, autoStart: true });
   };
-
-  const startCountOf = (c: Countdown) =>
-    savedTimers.find((t) => t.id === c.savedTimerId)?.startCount ?? 0;
 
   const anyActive = countdowns.some((c) => c.status === 'running' || c.status === 'paused');
   const containerOpacity = seeThrough && anyActive ? 0.6 : 1;

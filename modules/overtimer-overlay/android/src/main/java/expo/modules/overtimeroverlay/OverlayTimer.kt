@@ -12,6 +12,7 @@ class TimerRecord : Record {
   @Field val endTime: Double = 0.0
   @Field val alerting: Boolean = false
   @Field val floatVisible: Boolean = false
+  @Field val startCount: Int = 0
 }
 
 class SyncPayload : Record {
@@ -21,6 +22,9 @@ class SyncPayload : Record {
   @Field val notificationTitle: String = ""
   @Field val notificationBody: String = ""
   @Field val restartLabel: String = "Restart"
+  @Field val menuResetLabel: String = "Reset"
+  @Field val menuResetCounterLabel: String = "Reset ×"
+  @Field val menuCloseLabel: String = "Close"
   @Field val timers: List<TimerRecord> = emptyList()
 }
 
@@ -32,7 +36,8 @@ data class OverlayTimer(
   var status: String,
   var endTime: Long,
   var alerting: Boolean,
-  val floatVisible: Boolean,
+  var floatVisible: Boolean,
+  val startCount: Int,
 ) {
   val isFinished get() = status == "finished"
   val isRunning get() = status == "running"
@@ -44,6 +49,7 @@ data class OverlayTimer(
     "remainingMs" to remainingMs.toDouble(),
     "endTime" to endTime.toDouble(),
     "alerting" to alerting,
+    "floatVisible" to floatVisible,
   )
 
   companion object {
@@ -56,6 +62,7 @@ data class OverlayTimer(
       endTime = r.endTime.toLong(),
       alerting = r.alerting,
       floatVisible = r.floatVisible,
+      startCount = r.startCount,
     )
   }
 }

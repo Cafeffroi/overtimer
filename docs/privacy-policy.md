@@ -30,6 +30,7 @@ Your saved timers (title, duration, set count, dates) and your settings (see-thr
 | Vibration | To vibrate when a countdown reaches zero, if you enable it. |
 | Display over other apps | To show the floating timer bubbles on top of other apps, so you can follow your rest time while using another app. Only granted if you allow it in Android settings. |
 | Foreground service | To keep your countdowns running and the floating bubbles visible while OverTimer is in the background. |
+| Notifications (Android 13+) | To show the ongoing "active timers" notification while timers are floating; tap it to return to OverTimer. Optional: the bubbles work without it. |
 
 None of these permissions is used to access, collect or share personal data.
 
@@ -73,6 +74,7 @@ Vos minuteurs enregistrés (titre, durée, nombre de séries, dates) et vos rég
 | Vibreur | Pour vibrer quand un compte à rebours arrive à zéro, si vous l'activez. |
 | Superposition aux autres applis | Pour afficher les bulles de minuteur par-dessus les autres applications, afin de suivre votre temps de repos pendant que vous utilisez une autre appli. Accordée uniquement si vous l'autorisez dans les réglages Android. |
 | Service de premier plan | Pour que vos comptes à rebours continuent de tourner et que les bulles restent visibles lorsque OverTimer est en arrière-plan. |
+| Notifications (Android 13+) | Pour afficher la notification permanente « minuteurs actifs » tant que des bulles sont actives ; touchez-la pour revenir à OverTimer. Facultatif : les bulles fonctionnent sans elle. |
 
 Aucune de ces autorisations n'est utilisée pour accéder à des données personnelles, les collecter ou les partager.
 

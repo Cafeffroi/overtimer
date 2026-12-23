@@ -12,6 +12,7 @@ export interface OverlayTimer {
   endTime: number;
   alerting: boolean;
   floatVisible: boolean;
+  startCount: number;
 }
 
 export interface OverlaySyncPayload {
@@ -21,6 +22,9 @@ export interface OverlaySyncPayload {
   notificationTitle: string;
   notificationBody: string;
   restartLabel: string;
+  menuResetLabel: string;
+  menuResetCounterLabel: string;
+  menuCloseLabel: string;
   timers: OverlayTimer[];
 }
 
@@ -30,7 +34,10 @@ export type OverlayActionName =
   | 'rewind'
   | 'restart'
   | 'acknowledge'
-  | 'finish';
+  | 'finish'
+  | 'reset'
+  | 'resetCounter'
+  | 'dismiss';
 
 export interface OverlayAction {
   action: OverlayActionName;
@@ -39,6 +46,7 @@ export interface OverlayAction {
   remainingMs: number;
   endTime: number;
   alerting: boolean;
+  floatVisible: boolean;
 }
 
 interface NativeOverlay {

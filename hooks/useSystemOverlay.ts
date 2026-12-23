@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { AppState } from 'react-native';
+import { AppState, PermissionsAndroid, Platform } from 'react-native';
 import {
   addOverlayActionListener,
   canDrawOverlays,
@@ -16,12 +16,25 @@ interface Options {
   countdowns: Countdown[];
   applyExternal: (
     key: string,
-    patch: Pick<Countdown, 'status' | 'remainingMs' | 'endTime' | 'alerting'>,
+    patch: Pick<Countdown, 'status' | 'remainingMs' | 'endTime' | 'alerting' | 'floatVisible'>,
   ) => void;
   onExternalRestart: (countdown: Countdown) => void;
+  onExternalResetCounter: (countdown: Countdown) => void;
+  startCountOf: (countdown: Countdown) => number;
 }
 
-export function useSystemOverlay({ countdowns, applyExternal, onExternalRestart }: Options) {
+const requestNotificationPermission = () => {
+  if (Platform.OS !== 'android' || Platform.Version < 33) return;
+  PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS).catch(() => {});
+};
+
+export function useSystemOverlay({
+  countdowns,
+  applyExternal,
+  onExternalRestart,
+  onExternalResetCounter,
+  startCountOf,
+}: Options) {
   const floatOverApps = useTimerStore((s) => s.floatOverApps);
   const setFloatOverApps = useTimerStore((s) => s.setFloatOverApps);
   const vibrateOnFinish = useTimerStore((s) => s.vibrateOnFinish);
@@ -30,8 +43,10 @@ export function useSystemOverlay({ countdowns, applyExternal, onExternalRestart 
 
   const countdownsRef = useRef(countdowns);
   countdownsRef.current = countdowns;
-  const handlersRef = useRef({ applyExternal, onExternalRestart });
-  handlersRef.current = { applyExternal, onExternalRestart };
+  const handlersRef = useRef({ applyExternal, onExternalRestart, onExternalResetCounter });
+  handlersRef.current = { applyExternal, onExternalRestart, onExternalResetCounter };
+  const startCountOfRef = useRef(startCountOf);
+  startCountOfRef.current = startCountOf;
 
   const signature = useMemo(
     () =>
@@ -44,9 +59,10 @@ export function useSystemOverlay({ countdowns, applyExternal, onExternalRestart 
           c.alerting,
           c.floatVisible,
           c.status === 'running' ? 0 : c.remainingMs,
+          startCountOf(c),
         ]),
       ),
-    [countdowns],
+    [countdowns, startCountOf],
   );
 
   useEffect(() => {
@@ -60,6 +76,9 @@ export function useSystemOverlay({ countdowns, applyExternal, onExternalRestart 
       notificationTitle: 'OverTimer',
       notificationBody: t.notificationActive(active),
       restartLabel: t.restart,
+      menuResetLabel: t.menuReset,
+      menuResetCounterLabel: t.menuResetCounter,
+      menuCloseLabel: t.menuClose,
       timers: list.map((c) => ({
         key: c.key,
         label: c.label,
@@ -69,6 +88,7 @@ export function useSystemOverlay({ countdowns, applyExternal, onExternalRestart 
         endTime: c.endTime,
         alerting: c.alerting,
         floatVisible: c.floatVisible,
+        startCount: startCountOfRef.current(c),
       })),
     });
   }, [signature, floatOverApps, vibrateOnFinish, seeThrough]);
@@ -82,8 +102,10 @@ export function useSystemOverlay({ countdowns, applyExternal, onExternalRestart 
         remainingMs: e.remainingMs,
         endTime: e.endTime,
         alerting: e.alerting,
+        floatVisible: e.floatVisible,
       });
       if (e.action === 'restart') handlersRef.current.onExternalRestart(countdown);
+      if (e.action === 'resetCounter') handlersRef.current.onExternalResetCounter(countdown);
     });
     return () => sub?.remove();
   }, []);
@@ -95,7 +117,10 @@ export function useSystemOverlay({ countdowns, applyExternal, onExternalRestart 
       const granted = canDrawOverlays();
       if (awaitingPermission.current) {
         awaitingPermission.current = false;
-        if (granted) setFloatOverApps(true);
+        if (granted) {
+          setFloatOverApps(true);
+          requestNotificationPermission();
+        }
       } else if (!granted && floatOverApps) {
         setFloatOverApps(false);
       }
@@ -108,6 +133,7 @@ export function useSystemOverlay({ countdowns, applyExternal, onExternalRestart 
       setFloatOverApps(false);
     } else if (canDrawOverlays()) {
       setFloatOverApps(true);
+      requestNotificationPermission();
     } else {
       awaitingPermission.current = true;
       requestOverlayPermission();

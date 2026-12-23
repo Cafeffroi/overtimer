@@ -151,7 +151,7 @@ export function useCountdowns(options?: UseCountdownsOptions) {
   );
 
   const applyExternal = useCallback(
-    (key: string, patch: Pick<Countdown, "status" | "remainingMs" | "endTime" | "alerting">) =>
+    (key: string, patch: Pick<Countdown, "status" | "remainingMs" | "endTime" | "alerting" | "floatVisible">) =>
       update(key, (c) => ({ ...c, ...patch })),
     [update],
   );
