@@ -24,11 +24,10 @@ Cross-platform (iOS/Android) timer app. Repo: `https://github.com/Cafeffroi/over
 
 ```
 app/
-  index.tsx                 Redirect to /(tabs)/countdown
   _layout.tsx               Root layout, wraps everything in <TimerProvider>
   (tabs)/
     _layout.tsx             Tabs with hidden tab bar (single screen, kept for future tabs) + <AdBanner /> at the bottom
-    countdown.tsx
+    index.tsx               Timer screen, served at `/`. No <Redirect> start page: it left a blank screen when Android recreated the activity while the process was alive
 components/
   CountdownTimer.tsx        Main countdown screen, hosts up to MAX_ACTIVE_TIMERS (4) concurrent countdowns
   CountdownCard.tsx         Compact card for one active countdown (small ring, label, counter, controls, ✕ close)
@@ -86,7 +85,7 @@ Actions: `addTimer(title, durationMs)` (returns id), `removeTimer`, `updateTimer
 - Start counter increments on Start (from idle) and Restart (after finished). It does NOT increment on Resume. Quick one-time timers have no `savedTimerId`, so no counter
 - Counter badge (`×N ↺`) with a reset button; also available in the floating widget radial menu ("Reset ×")
 - Restart is a single atomic call (`restart(key)`), no setTimeout
-- See-through dims the screen when any countdown is running or paused
+- See-through only affects the bubbles (in-app and overlay): 75% opacity until finished. The app screen itself is never dimmed
 - "Vibrate when finished" setting (after "Show start counter", persisted, off by default): while any countdown is `alerting`, `CountdownTimer` runs `Vibration.vibrate([0, 800, 600], true)` (one shared loop, cancelled when none is alerting or on unmount). An alerting card shows a blinking 00:00 ring (tap it to acknowledge) and only Reset (which also acknowledges); Restart appears once acknowledged. The alerting bubble skips the 3-blink sequence and blinks 00:00 continuously (`useBlinkLoop`); a single tap acknowledges it (double tap is disabled while alerting), then ▶ Restart is shown. Turning the setting off acknowledges every alerting countdown. Android `VIBRATE` permission is declared in `app.json`. Foreground only: JS timers do not run while the app is backgrounded
 - Floating widget: one draggable bubble per non-idle countdown (shows its label), stacked on the right at `y = 120 + index * 92` on mount. Shown on first Start. When a countdown reaches 00:00 its bubble blinks 3 times, then shows a ▶ Restart button. Long press opens the radial menu (Reset, Reset ×, Close); Close only hides that bubble
 - Single tap on a bubble (`onTap`) toggles pause/resume immediately (running → pause, paused → `start`, no effect when finished). No delay is needed to disambiguate from double tap: the first tap toggles, the second rewinds, so a double tap always ends at full duration, paused
@@ -96,7 +95,7 @@ Actions: `addTimer(title, durationMs)` (returns id), `removeTimer`, `updateTimer
 ## System overlay (Android, `modules/overtimer-overlay`)
 
 - Local Expo module (Kotlin), autolinked from `modules/`. JS API in `modules/overtimer-overlay/index.ts` (`requireOptionalNativeModule`: null on iOS/web, every call is a no-op). Wired by `hooks/useSystemOverlay.ts`
-- Setting `floatOverApps` (persisted, Android-only row "Float over other apps"). Turning it on opens the system "Display over other apps" screen; the flag is set when the app returns active and `canDrawOverlays()` is true. If the permission is revoked later, the flag is reset on next resume
+- Setting `floatOverApps` (persisted, Android-only row "Float over other apps"). Turning it on opens the system "Display over other apps" screen; the flag is set when the app returns active and `canDrawOverlays()` is true. If the permission is revoked later, the flag is reset on next resume. On first launch (`overlayPrompted` false, persisted) an alert explains the feature and offers to enable it; it is shown until one of its buttons is pressed, then never again
 - JS -> native: `syncOverlay(payload)` on every structural change (signature excludes `remainingMs` of running timers, so no 50 ms spam). Payload: settings + timers `{ key, label, totalMs, remainingMs, status, endTime, alerting, floatVisible }` + translated notification/restart labels
 - Native shows bubbles **only while the app is in background** (`OnActivityEntersBackground`); in foreground the in-app `FloatingWidget` is used. Native ticks every 100 ms from `endTime` (JS timers are paused in background), detects finish, vibrates (`[0,800,600]` loop) if `vibrateOnFinish`, blinks 00:00 until tapped
 - Native gestures: drag, tap = pause/resume (finished + alerting: acknowledge; finished: restart), double tap = rewind (full duration, paused), long press = radial menu (`RadialMenuView`, mirrors `RadialMenu.tsx`: Reset, Reset ×, Close; tap outside or Back closes it). Each action emits `onAction { action, key, status, remainingMs, endTime, alerting, floatVisible }`; JS applies it with `applyExternal` (and increments the set count on `restart`, resets it on `resetCounter`)

@@ -141,11 +141,8 @@ export function CountdownTimer() {
     add({ savedTimerId: null, label: t.quickLabel(durationLabel(durationMs)), durationMs, autoStart: true });
   };
 
-  const anyActive = countdowns.some((c) => c.status === 'running' || c.status === 'paused');
-  const containerOpacity = seeThrough && anyActive ? 0.6 : 1;
-
   return (
-    <View style={[styles.container, { opacity: containerOpacity }]}>
+    <View style={styles.container}>
       {countdowns.length > 0 && (
         <View style={styles.activeList}>
           {countdowns.map((c) => (

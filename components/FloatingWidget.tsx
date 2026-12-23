@@ -184,7 +184,7 @@ export function FloatingWidget({
           styles.widget,
           {
             transform: pan.getTranslateTransform(),
-            opacity: alertingNow ? alertBlink : seeThrough && !isFinished ? 0.5 : blinkAnim,
+            opacity: alertingNow ? alertBlink : seeThrough && !isFinished ? 0.75 : blinkAnim,
             borderColor,
           },
         ]}

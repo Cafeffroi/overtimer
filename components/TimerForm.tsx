@@ -158,7 +158,7 @@ function NumberPicker({
             returnKeyType="done"
           />
         ) : (
-          <Text style={styles.pickerNumber}>
+          <Text style={styles.pickerNumber} numberOfLines={1}>
             {value.toString().padStart(2, '0')}
           </Text>
         )}
@@ -227,7 +227,7 @@ const styles = StyleSheet.create({
   },
   picker: {
     alignItems: 'center',
-    width: 72,
+    width: 80,
   },
   pickerBtn: {
     padding: spacing.sm,
@@ -241,8 +241,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.bgInput,
     borderRadius: radii.md,
     paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
-    width: 64,
+    paddingHorizontal: spacing.xs,
+    width: 72,
   },
   pickerNumber: {
     color: colors.textPrimary,
@@ -257,7 +257,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
     textAlign: 'center',
     padding: 0,
-    width: 40,
+    width: 60,
     // Remove underline on Android
     ...Platform.select({
       android: { textDecorationLine: 'none' },

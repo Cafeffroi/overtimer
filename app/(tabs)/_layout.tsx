@@ -13,7 +13,7 @@ export default function TabsLayout() {
           tabBarStyle: { display: 'none' },
         }}
       >
-        <Tabs.Screen name="countdown" options={{ title: 'Countdown' }} />
+        <Tabs.Screen name="index" options={{ title: 'Countdown' }} />
       </Tabs>
       <AdBanner />
     </View>

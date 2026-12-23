@@ -1,5 +1,6 @@
-// app/(tabs)/countdown.tsx
-import { Image, SafeAreaView, ScrollView, StyleSheet, View } from 'react-native';
+// app/(tabs)/index.tsx
+import { Image, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { CountdownTimer } from '../../components/CountdownTimer';
 import { colors, spacing } from '../../utils/theme';
 

@@ -16,6 +16,8 @@ interface Props {
   onStart: (durationMs: number) => void;
 }
 
+const CUSTOM_ROW_HEIGHT = 48;
+
 const PRESETS = [30_000, 60_000, 90_000, 120_000, 180_000, 300_000].map((ms) => ({
   label: compactDurationLabel(ms),
   ms,
@@ -140,7 +142,7 @@ const styles = StyleSheet.create({
   },
   customRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: spacing.sm,
   },
   customInput: {
@@ -154,8 +156,10 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
     textAlign: 'center',
-    width: 52,
-    paddingVertical: spacing.sm,
+    textAlignVertical: 'center',
+    width: 56,
+    height: CUSTOM_ROW_HEIGHT,
+    padding: 0,
     ...Platform.select({
       android: { textDecorationLine: 'none' },
       web: { outlineStyle: 'none' } as any,
@@ -169,13 +173,14 @@ const styles = StyleSheet.create({
   inputSep: {
     color: colors.textDim,
     fontSize: 22,
-    paddingBottom: 14,
+    lineHeight: CUSTOM_ROW_HEIGHT,
   },
   goBtn: {
     backgroundColor: colors.accent,
     borderRadius: radii.full,
+    height: CUSTOM_ROW_HEIGHT,
+    justifyContent: 'center',
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm + 2,
     marginLeft: spacing.xs,
     ...shadows.glow,
   },

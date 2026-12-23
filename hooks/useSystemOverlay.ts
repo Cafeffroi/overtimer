@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { AppState, PermissionsAndroid, Platform } from 'react-native';
+import { Alert, AppState, PermissionsAndroid, Platform } from 'react-native';
 import {
   addOverlayActionListener,
   canDrawOverlays,
@@ -39,7 +39,11 @@ export function useSystemOverlay({
   const setFloatOverApps = useTimerStore((s) => s.setFloatOverApps);
   const vibrateOnFinish = useTimerStore((s) => s.vibrateOnFinish);
   const seeThrough = useTimerStore((s) => s.seeThrough);
+  const loaded = useTimerStore((s) => s.loaded);
+  const overlayPrompted = useTimerStore((s) => s.overlayPrompted);
+  const markOverlayPrompted = useTimerStore((s) => s.markOverlayPrompted);
   const awaitingPermission = useRef(false);
+  const promptShown = useRef(false);
 
   const countdownsRef = useRef(countdowns);
   countdownsRef.current = countdowns;
@@ -139,6 +143,21 @@ export function useSystemOverlay({
       requestOverlayPermission();
     }
   }, [floatOverApps, setFloatOverApps]);
+
+  useEffect(() => {
+    if (!overlaySupported || !loaded || overlayPrompted || floatOverApps || promptShown.current) return;
+    promptShown.current = true;
+    Alert.alert(t.overlayPromptTitle, t.overlayPromptMessage, [
+      { text: t.overlayPromptLater, style: 'cancel', onPress: markOverlayPrompted },
+      {
+        text: t.overlayPromptEnable,
+        onPress: () => {
+          markOverlayPrompted();
+          toggleFloatOverApps();
+        },
+      },
+    ]);
+  }, [loaded, overlayPrompted, floatOverApps, markOverlayPrompted, toggleFloatOverApps]);
 
   return { overlaySupported, floatOverApps, toggleFloatOverApps };
 }

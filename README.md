@@ -12,7 +12,7 @@ Built with [Expo](https://expo.dev) (SDK 54), React Native and TypeScript.
 - **Set counter**: counts how many times each saved timer was started (one per set)
 - **Floating bubbles**: one draggable bubble per active timer, tap to pause/resume, double tap to rewind it, long press for the radial menu
 - **Over other apps (Android)**: the bubbles keep floating and counting on top of any app (TikTok, YouTube…) while OverTimer is in the background
-- **See-through mode**: dims the screen while timers are running
+- **See-through bubbles**: makes the floating bubbles slightly transparent (75% opacity)
 - **Vibrate when finished** (optional): the phone vibrates and 00:00 blinks until you tap it, then Restart is offered
 - **English and French**, picked automatically from the phone's language
 - Dark theme

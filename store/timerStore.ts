@@ -29,6 +29,7 @@ interface TimerState {
   showStartCount: boolean;
   vibrateOnFinish: boolean;
   floatOverApps: boolean;
+  overlayPrompted: boolean;
 }
 
 interface TimerActions {
@@ -44,9 +45,10 @@ interface TimerActions {
   toggleShowStartCount: () => void;
   toggleVibrateOnFinish: () => void;
   setFloatOverApps: (value: boolean) => void;
+  markOverlayPrompted: () => void;
 }
 
-type TimerStore = TimerState & TimerActions;
+type TimerStore = TimerState & TimerActions & { loaded: boolean };
 
 // ── Helpers ─────────────────────────────────────────────────────
 
@@ -61,6 +63,7 @@ const defaultState: TimerState = {
   showStartCount: true,
   vibrateOnFinish: false,
   floatOverApps: false,
+  overlayPrompted: false,
 };
 
 // ── Context ─────────────────────────────────────────────────────
@@ -178,8 +181,13 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     setState((s) => ({ ...s, floatOverApps: value }));
   }, []);
 
+  const markOverlayPrompted = useCallback(() => {
+    setState((s) => ({ ...s, overlayPrompted: true }));
+  }, []);
+
   const store: TimerStore = {
     ...state,
+    loaded,
     addTimer,
     removeTimer,
     updateTimer,
@@ -189,6 +197,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     toggleShowStartCount,
     toggleVibrateOnFinish,
     setFloatOverApps,
+    markOverlayPrompted,
   };
 
   return React.createElement(TimerContext.Provider, { value: store }, children);

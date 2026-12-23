@@ -13,10 +13,15 @@ export const fr: Translations = {
   reset: "Réinit.",
   restart: "Relancer",
 
-  seeThrough: "Mode transparent",
+  seeThrough: "Bulles transparentes",
   showStartCount: "Afficher le nombre de séries",
   vibrateOnFinish: "Vibrer à la fin",
   floatOverApps: "Bulles par-dessus les autres applis",
+  overlayPromptTitle: "Gardez vos minuteurs sous les yeux",
+  overlayPromptMessage:
+    "OverTimer peut afficher vos minuteurs dans des bulles flottantes par-dessus les autres applis. Sur l'écran suivant, trouvez OverTimer et autorisez la superposition. Vous pourrez changer d'avis dans les options.",
+  overlayPromptEnable: "Activer",
+  overlayPromptLater: "Plus tard",
   notificationActive: (n) => (n === 1 ? "1 minuteur actif" : `${n} minuteurs actifs`),
 
   savedTimers: "Minuteurs enregistrés",

@@ -106,7 +106,7 @@ class BubbleView(
     } else {
       blink?.cancel()
       blink = null
-      alpha = if (seeThrough && !finished) 0.5f else 1f
+      alpha = if (seeThrough && !finished) 0.75f else 1f
     }
   }
 

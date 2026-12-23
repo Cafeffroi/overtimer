@@ -11,10 +11,15 @@ export const en = {
   reset: 'Reset',
   restart: 'Restart',
 
-  seeThrough: 'See-through mode',
+  seeThrough: 'See-through bubbles',
   showStartCount: 'Show set count',
   vibrateOnFinish: 'Vibrate when finished',
   floatOverApps: 'Float over other apps',
+  overlayPromptTitle: 'Keep your timers in sight',
+  overlayPromptMessage:
+    'OverTimer can show your timers as floating bubbles over other apps. On the next screen, find OverTimer and allow it to display over other apps. You can change this later in the options.',
+  overlayPromptEnable: 'Enable',
+  overlayPromptLater: 'Not now',
   notificationActive: (n: number) => (n === 1 ? '1 active timer' : `${n} active timers`),
 
   savedTimers: 'Saved Timers',
