@@ -69,6 +69,26 @@ npm run android   # npx expo run:android (Android SDK + device or emulator)
 npm run ios       # npx expo run:ios (macOS + Xcode only)
 ```
 
+The `android/` and `ios/` folders are generated from `app.json` and are not committed. Run `npx expo prebuild --clean` after changing native config.
+
+## Release (Google Play)
+
+Builds are made with [EAS Build](https://docs.expo.dev/build/introduction/) (`eas.json`):
+
+```bash
+npm install -g eas-cli
+eas login
+eas build -p android --profile production   # signed .aab, versionCode auto-incremented
+eas build -p android --profile preview      # installable .apk for quick device tests
+```
+
+| File | Purpose |
+| --- | --- |
+| `store/listing.md` | Store listing texts (EN + FR) and listing fields |
+| `docs/privacy-policy.md` | Privacy policy, published with GitHub Pages |
+| `assets/store/play-store-icon.png` | 512×512 store icon |
+| `assets/store/feature-graphic.png` | 1024×500 feature graphic |
+
 ## Project structure
 
 ```

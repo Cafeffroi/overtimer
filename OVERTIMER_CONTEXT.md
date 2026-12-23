@@ -119,6 +119,13 @@ Actions: `addTimer(title, durationMs)` (returns id), `removeTimer`, `updateTimer
 
 ## Next steps
 
+### Before v1 on Google Play (decided: overlay ships in v1, Android first)
+- **Android system overlay (headline feature)**: bubbles must float over other apps (e.g. TikTok during rest). Needs a local Expo module (Kotlin): overlay window via `SYSTEM_ALERT_WINDOW` (user grants "Display over other apps"), foreground service to keep countdowns + bubbles alive in background (Android 14+: declared FGS type, likely `specialUse`, plus Play Console declaration with a demo video). Keep `SYSTEM_ALERT_WINDOW` and `FOREGROUND_SERVICE` in `app.json` for this
+- Release prep done: `eas.json` (production = .aab, remote versionCode auto-increment), `store/listing.md` (EN/FR, lengths checked), `docs/privacy-policy.md` (EN/FR, contact francois.ringler@gmail.com, publisher Atomic Labs), `assets/store/feature-graphic.png` + `play-store-icon.png`
+- Still to do: publish the privacy policy (GitHub Pages from `/docs`), phone screenshots showing a bubble over another app, `eas init` (adds the EAS projectId to app.json)
+- Personal Play account: closed test with 12+ testers for 14 consecutive days before production access
+- Remove the unused iOS `UIBackgroundModes: audio` before any App Store submission
+
 ### Phase 1 — Pro gating in code (no store account needed)
 - `ProProvider` + `useProStatus()` hook exposing `isPro`
 - `__DEV__` toggle to flip Pro on/off
