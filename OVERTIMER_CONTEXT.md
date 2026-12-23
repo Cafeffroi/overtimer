@@ -13,9 +13,10 @@ Cross-platform (iOS/Android) timer app. Repo: `https://github.com/Cafeffroi/over
 - Expo Router (file-based routing)
 - State: React Context + AsyncStorage (`store/timerStore.ts`). Zustand was removed because v5 ships `import.meta.env`, which breaks Metro web bundling
 - `react-native-svg` for the progress ring
-- `react-native-google-mobile-ads` for the banner (native only)
+- `react-native-google-mobile-ads` for the banner (native only). **Ads are currently disabled** via `ads.config.json` (see Ads switch below)
 - RevenueCat (`react-native-purchases`) planned for the one-time Pro purchase
-- Dark theme, accent `#FF6B35`, tokens in `utils/theme.ts`
+- Dark coffee theme: warm brown neutrals, secondary coffee `#6F4E37` (`secondaryLight` `#B08968` for text/thumbs on dark), accent `#FF6B35` for highlights, tokens in `utils/theme.ts`
+- On web, `Switch` ignores `thumbColor` when on: `CountdownTimer` passes `activeThumbColor` via `webActiveThumb()`
 
 ## Structure
 ```
@@ -34,10 +35,16 @@ components/
   CircularProgress.tsx
   FloatingWidget.tsx        In-app draggable widget
   RadialMenu.tsx
-  AdBanner.tsx              Native: AdMob banner
+  AdBanner.tsx              Native gate: renders AdMobBanner only when ads.config.json enabled (lazy require)
+  AdMobBanner.tsx           Native: AdMob banner implementation
   AdBanner.web.tsx          Web: dev placeholder only (no native imports)
 hooks/
   useCountdowns.ts
+  useBlinkLoop.ts           Looping opacity Animated.Value while `active`
+i18n/
+  index.ts                  Picks the language once at startup (expo-localization, first device locale), exports `t` and `lang`
+  en.ts                     Source dictionary, defines the `Translations` type (strings + interpolation functions)
+  fr.ts                     Must satisfy `Translations` (tsc fails on missing keys)
 store/
   timerStore.ts
 utils/
@@ -46,19 +53,20 @@ utils/
 ```
 
 ## Store API (`useTimerStore(selector)`)
-State: `savedTimers`, `seeThrough`, `showStartCount` (a legacy `chronometerHistory` key in storage is dropped on load)
+State: `savedTimers`, `seeThrough`, `showStartCount`, `vibrateOnFinish` (a legacy `chronometerHistory` key in storage is dropped on load)
 
-Actions: `addTimer(title, durationMs)` (returns id), `removeTimer`, `updateTimer`, `incrementStartCount`, `resetStartCount`, `toggleSeeThrough`, `toggleShowStartCount`
+Actions: `addTimer(title, durationMs)` (returns id), `removeTimer`, `updateTimer`, `incrementStartCount`, `resetStartCount`, `toggleSeeThrough`, `toggleShowStartCount`, `toggleVibrateOnFinish`
 
 `SavedTimer`: `{ id, title, durationMs, startCount, createdAt, lastUsedAt }`
 
 ## `useCountdowns`
 - Manages a list of concurrent countdowns (`Countdown[]`), replaces the former single `useCountdown`
-- `Countdown`: `{ key, savedTimerId | null, label, totalMs, remainingMs, status, endTime, floatVisible }`
+- `Countdown`: `{ key, savedTimerId | null, label, totalMs, remainingMs, status, endTime, floatVisible, alerting }`
 - Wall-clock based (`endTime` vs `Date.now()`), one shared 50 ms interval only while at least one countdown is running, no drift
 - Status: `idle | running | paused | finished`
 - State is mirrored in a ref so actions are synchronous and `onFinish(countdown)` fires once per finish
-- Returns: `countdowns`, `add({ savedTimerId, label, durationMs, autoStart })` (returns key), `start(key)`, `pause(key)`, `reset(key)`, `restart(key)`, `remove(key)`, `setFloatVisible(key, bool)`
+- Returns: `countdowns`, `add({ savedTimerId, label, durationMs, autoStart })` (returns key), `start(key)`, `pause(key)`, `reset(key)` (idle), `rewind(key)` (full duration, paused), `restart(key)`, `acknowledge(key)` (clears `alerting`), `remove(key)`, `setFloatVisible(key, bool)`
+- Option `alertOnFinish`: when true, a countdown reaching zero gets `alerting: true`. `reset`, `rewind`, `restart` and `acknowledge` clear it
 - State is not persisted (in memory only)
 
 ## Behaviors already implemented
@@ -73,10 +81,30 @@ Actions: `addTimer(title, durationMs)` (returns id), `removeTimer`, `updateTimer
 - Counter badge (`×N ↺`) with a reset button; also available in the floating widget radial menu ("Reset ×")
 - Restart is a single atomic call (`restart(key)`), no setTimeout
 - See-through dims the screen when any countdown is running or paused
+- "Vibrate when finished" setting (after "Show start counter", persisted, off by default): while any countdown is `alerting`, `CountdownTimer` runs `Vibration.vibrate([0, 800, 600], true)` (one shared loop, cancelled when none is alerting or on unmount). An alerting card shows a blinking 00:00 ring (tap it to acknowledge) and only Reset (which also acknowledges); Restart appears once acknowledged. The alerting bubble skips the 3-blink sequence and blinks 00:00 continuously (`useBlinkLoop`); a single tap acknowledges it (double tap is disabled while alerting), then ▶ Restart is shown. Turning the setting off acknowledges every alerting countdown. Android `VIBRATE` permission is declared in `app.json`. Foreground only: JS timers do not run while the app is backgrounded
 - Floating widget: one draggable bubble per non-idle countdown (shows its label), stacked on the right at `y = 120 + index * 92` on mount. Shown on first Start. When a countdown reaches 00:00 its bubble blinks 3 times, then shows a ▶ Restart button. Long press opens the radial menu (Reset, Reset ×, Close); Close only hides that bubble
+- Single tap on a bubble (`onTap`) toggles pause/resume immediately (running → pause, paused → `start`, no effect when finished). No delay is needed to disambiguate from double tap: the first tap toggles, the second rewinds, so a double tap always ends at full duration, paused
+- Double tap on a bubble calls `rewind(key)`: back to full duration, paused, bubble stays (no start counter increment, Resume continues). Detected in the PanResponder release: a tap is a release without long press and with movement ≤ 5 px, two taps within 300 ms = double tap. On the finished ▶ Restart face the inner button takes the taps instead
 - Deleting a saved timer asks for confirmation: `Alert.alert` on native, `window.confirm` on web
 
+## Internationalization
+- English (default/fallback) and French, chosen from the phone's first preferred language at launch; no in-app language setting
+- Usage: `import { t } from '../i18n'` then `t.start`, `t.limitMessage(max)`. No library, plain typed objects
+- Units are translated too (`t.units`: fr uses `min`), used by `durationLabel` and `compactDurationLabel` (quick presets: `1m30` / `1min30`)
+- Labels computed at creation time (quick timer `Quick · …`, default saved timer title) are stored in the language active at that moment
+- To add a language: create `i18n/xx.ts` typed `Translations` and add it to `dictionaries` in `i18n/index.ts`
+- `expo-localization` is a native module: native builds need `npx expo prebuild --clean` + rebuild
+
+## Ads switch
+- Single flag: `ads.config.json` `{ "enabled": false }`. It drives:
+  - `components/AdBanner.tsx` / `AdBanner.web.tsx`: render nothing, the AdMob JS is never required
+  - `app.config.js`: removes the `react-native-google-mobile-ads` config plugin and `NSUserTrackingUsageDescription` from `app.json`'s config
+  - `react-native.config.js`: disables native autolinking of `react-native-google-mobile-ads` (SDK not shipped)
+- To reactivate: set `enabled` to `true`, put real AdMob IDs in `app.json` + `AdMobBanner.tsx`, then `npx expo prebuild --clean` and rebuild
+- After any flip, regenerate the native folder (`npx expo prebuild -p android --clean`)
+
 ## Gotchas
+- `android/` and `ios/` are git-ignored (Continuous Native Generation): all native config lives in `app.json` / `app.config.js` / `react-native.config.js` and config plugins. Never hand-edit `android/`; regenerate with `npx expo prebuild --clean`. Keep the release keystore outside the repo
 - Metro resolves imports at bundle time, so a `try/catch` around `require` does not protect against native-only modules on web. Use platform files (`.web.tsx`)
 - AdMob does not work in Expo Go or on web. It needs a development build (`expo-dev-client`, `npx expo run:android` / `run:ios`)
 - `app.json` and `AdBanner.tsx` still contain placeholder IDs (`ca-app-pub-xxxxxxxx~xxxxxxxx`, `ca-app-pub-XXXXX/YYYYY`) and a placeholder bundle id/package `com.yourname.floattimer`
@@ -110,7 +138,7 @@ Actions: `addTimer(title, durationMs)` (returns id), `removeTimer`, `updateTimer
 
 ### Other pending work
 - Native floating overlay: Android `SYSTEM_ALERT_WINDOW` + overlay service; iOS Picture-in-Picture or Live Activities (iOS 16.1+)
-- Production icon assets (`assets/icon.png` 1024x1024 generated, adaptive icon layers still missing)
+- Icons are generated from `assets/overtimer_icon.png` (412x462 source, a higher-res export would be sharper): `icon.png` 1024 opaque black (iOS/App Store), `store/play-store-icon.png` 512 opaque (Play listing), `adaptive-icon.png` (glyph 560px, inside the 66/108 safe zone) + `adaptive-icon-monochrome.png` on `#000000` (Android), `favicon.png` 48. Splash: `expo-splash-screen` plugin in `app.json` with `splash-logo.png` (1024 square, transparent, logo at 62% width so it fits Android 12+'s circular splash icon mask) on `#000000`
 - Tab bar is hidden (single tab). If tabs come back, swap the emoji icon placeholders for `@expo/vector-icons`
 - Uncomment haptics and keep-awake in `CountdownTimer` once `expo-haptics` and `expo-keep-awake` are installed
 - Replace AdMob placeholder IDs with real ones

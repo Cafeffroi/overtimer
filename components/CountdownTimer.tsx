@@ -1,5 +1,5 @@
 // components/CountdownTimer.tsx
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -8,6 +8,7 @@ import {
   Switch,
   Platform,
   Alert,
+  Vibration,
 } from 'react-native';
 import { colors, spacing, radii, shadows } from '../utils/theme';
 import { durationLabel } from '../utils/formatTime';
@@ -18,10 +19,15 @@ import { TimerForm } from './TimerForm';
 import { SavedTimersList } from './SavedTimersList';
 import { FloatingWidget } from './FloatingWidget';
 import { QuickTimePicker } from './QuickTimePicker';
+import { t } from '../i18n';
 // import * as Haptics from 'expo-haptics'; // Uncomment after install
 // import { useKeepAwake } from 'expo-keep-awake'; // Uncomment after install
 
 export const MAX_ACTIVE_TIMERS = 4;
+const VIBRATION_PATTERN = [0, 800, 600];
+
+const webActiveThumb = (color: string): object =>
+  Platform.OS === 'web' ? { activeThumbColor: color } : {};
 
 const notify = (title: string, message: string) => {
   if (Platform.OS === 'web') {
@@ -38,6 +44,8 @@ export function CountdownTimer() {
   const toggleSeeThrough = useTimerStore((s) => s.toggleSeeThrough);
   const showStartCount = useTimerStore((s) => s.showStartCount);
   const toggleShowStartCount = useTimerStore((s) => s.toggleShowStartCount);
+  const vibrateOnFinish = useTimerStore((s) => s.vibrateOnFinish);
+  const toggleVibrateOnFinish = useTimerStore((s) => s.toggleVibrateOnFinish);
   const addTimer = useTimerStore((s) => s.addTimer);
   const incrementStartCount = useTimerStore((s) => s.incrementStartCount);
   const resetStartCount = useTimerStore((s) => s.resetStartCount);
@@ -47,9 +55,34 @@ export function CountdownTimer() {
     // Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   }, []);
 
-  const { countdowns, add, start, pause, reset, restart, remove, setFloatVisible } =
-    useCountdowns({ onFinish });
+  const {
+    countdowns,
+    add,
+    start,
+    pause,
+    reset,
+    rewind,
+    restart,
+    acknowledge,
+    remove,
+    setFloatVisible,
+  } = useCountdowns({ onFinish, alertOnFinish: vibrateOnFinish });
   // useKeepAwake();
+
+  const anyAlerting = countdowns.some((c) => c.alerting);
+
+  useEffect(() => {
+    if (!anyAlerting) return;
+    Vibration.vibrate(VIBRATION_PATTERN, true);
+    return () => Vibration.cancel();
+  }, [anyAlerting]);
+
+  const handleToggleVibrate = () => {
+    if (vibrateOnFinish) {
+      countdowns.filter((c) => c.alerting).forEach((c) => acknowledge(c.key));
+    }
+    toggleVibrateOnFinish();
+  };
 
   const canAdd = countdowns.length < MAX_ACTIVE_TIMERS;
   const openSavedIds = countdowns
@@ -57,7 +90,7 @@ export function CountdownTimer() {
     .filter((id): id is string => id !== null);
 
   const notifyLimit = () =>
-    notify('Timer limit reached', `You can run up to ${MAX_ACTIVE_TIMERS} timers at the same time. Close one to open another.`);
+    notify(t.limitTitle, t.limitMessage(MAX_ACTIVE_TIMERS));
 
   const handleSelectTimer = (timer: SavedTimer) => {
     if (openSavedIds.includes(timer.id)) return;
@@ -86,7 +119,7 @@ export function CountdownTimer() {
 
   const handleQuickStart = (durationMs: number) => {
     if (!canAdd) return notifyLimit();
-    add({ savedTimerId: null, label: `Quick · ${durationLabel(durationMs)}`, durationMs, autoStart: true });
+    add({ savedTimerId: null, label: t.quickLabel(durationLabel(durationMs)), durationMs, autoStart: true });
   };
 
   const startCountOf = (c: Countdown) =>
@@ -110,6 +143,7 @@ export function CountdownTimer() {
               onPause={() => pause(c.key)}
               onReset={() => reset(c.key)}
               onRestart={() => handleRestart(c)}
+              onAcknowledge={() => acknowledge(c.key)}
               onRemove={() => remove(c.key)}
               onResetCounter={() => handleResetCounter(c)}
             />
@@ -122,7 +156,7 @@ export function CountdownTimer() {
           <QuickTimePicker onStart={handleQuickStart} />
         ) : (
           <Text style={styles.limitText}>
-            {MAX_ACTIVE_TIMERS} timers running — close one to add another
+            {t.limitInline(MAX_ACTIVE_TIMERS)}
           </Text>
         )}
       </View>
@@ -130,21 +164,33 @@ export function CountdownTimer() {
       {/* ── Options ─────────────────────────────────────────── */}
       <View style={styles.options}>
         <View style={styles.optionRow}>
-          <Text style={styles.optionLabel}>See-through mode</Text>
+          <Text style={styles.optionLabel}>{t.seeThrough}</Text>
           <Switch
             value={seeThrough}
             onValueChange={toggleSeeThrough}
             trackColor={{ false: colors.surface, true: colors.accentDim }}
             thumbColor={seeThrough ? colors.accent : colors.textDim}
+            {...webActiveThumb(colors.accent)}
           />
         </View>
         <View style={styles.optionRow}>
-          <Text style={styles.optionLabel}>Show start counter</Text>
+          <Text style={styles.optionLabel}>{t.showStartCount}</Text>
           <Switch
             value={showStartCount}
             onValueChange={toggleShowStartCount}
-            trackColor={{ false: colors.surface, true: colors.secondaryDim }}
-            thumbColor={showStartCount ? colors.secondary : colors.textDim}
+            trackColor={{ false: colors.surface, true: colors.accentDim }}
+            thumbColor={showStartCount ? colors.accent : colors.textDim}
+            {...webActiveThumb(colors.accent)}
+          />
+        </View>
+        <View style={styles.optionRow}>
+          <Text style={styles.optionLabel}>{t.vibrateOnFinish}</Text>
+          <Switch
+            value={vibrateOnFinish}
+            onValueChange={handleToggleVibrate}
+            trackColor={{ false: colors.surface, true: colors.accentDim }}
+            thumbColor={vibrateOnFinish ? colors.accent : colors.textDim}
+            {...webActiveThumb(colors.accent)}
           />
         </View>
       </View>
@@ -152,9 +198,9 @@ export function CountdownTimer() {
       {/* ── Saved Timers ────────────────────────────────────── */}
       <View style={styles.section}>
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Saved Timers</Text>
+          <Text style={styles.sectionTitle}>{t.savedTimers}</Text>
           <TouchableOpacity onPress={() => setFormVisible(true)}>
-            <Text style={styles.addBtn}>+ New</Text>
+            <Text style={styles.addBtn}>{t.addNew}</Text>
           </TouchableOpacity>
         </View>
         <SavedTimersList onSelectTimer={handleSelectTimer} activeIds={openSavedIds} />
@@ -171,13 +217,21 @@ export function CountdownTimer() {
           <FloatingWidget
             key={c.key}
             label={c.label}
+            startCount={startCountOf(c)}
             initialY={120 + index * 92}
             remainingMs={c.remainingMs}
             isRunning={c.status === 'running'}
             isFinished={c.status === 'finished'}
+            isAlerting={c.alerting}
             seeThrough={seeThrough}
             onReset={() => reset(c.key)}
+            onDoubleTap={() => rewind(c.key)}
+            onTap={() => {
+              if (c.status === 'running') pause(c.key);
+              else if (c.status === 'paused') start(c.key);
+            }}
             onRestart={() => handleRestart(c)}
+            onAcknowledge={() => acknowledge(c.key)}
             onResetCounter={() => handleResetCounter(c)}
             onDismiss={() => setFloatVisible(c.key, false)}
           />

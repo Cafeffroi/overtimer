@@ -3,12 +3,14 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { colors } from '../utils/theme';
+import ads from '../ads.config.json';
+import { t } from '../i18n';
 
 export function AdBanner() {
-  if (__DEV__) {
+  if (ads.enabled && __DEV__) {
     return (
       <View style={styles.placeholder}>
-        <Text style={styles.placeholderText}>Ad Banner (native only)</Text>
+        <Text style={styles.placeholderText}>{t.adPlaceholder}</Text>
       </View>
     );
   }

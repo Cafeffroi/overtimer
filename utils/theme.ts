@@ -2,11 +2,11 @@
 
 export const colors = {
   // Base
-  bg: '#0A0A0F',
-  bgCard: '#14141F',
-  bgCardHover: '#1A1A2A',
-  bgInput: '#1E1E2E',
-  surface: '#22223A',
+  bg: '#0D0A08',
+  bgCard: '#1A1411',
+  bgCardHover: '#221A15',
+  bgInput: '#261D18',
+  surface: '#33261E',
 
   // Accent — warm orange/amber for energy/workout vibe
   accent: '#FF6B35',
@@ -14,13 +14,14 @@ export const colors = {
   accentGlow: '#FF6B3520',
 
   // Secondary
-  secondary: '#6C63FF',
-  secondaryDim: '#6C63FF40',
+  secondary: '#6F4E37',
+  secondaryLight: '#B08968',
+  secondaryDim: '#6F4E3780',
 
   // Text
-  textPrimary: '#F0F0F5',
-  textSecondary: '#8888AA',
-  textDim: '#55556A',
+  textPrimary: '#F5F0EB',
+  textSecondary: '#A8968A',
+  textDim: '#6B5D53',
 
   // Semantic
   success: '#4ADE80',
@@ -28,7 +29,7 @@ export const colors = {
   danger: '#EF4444',
 
   // Timer ring
-  ringBg: '#1E1E2E',
+  ringBg: '#261D18',
   ringActive: '#FF6B35',
   ringComplete: '#4ADE80',
 };

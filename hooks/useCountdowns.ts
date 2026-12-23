@@ -11,6 +11,7 @@ export interface Countdown {
   status: CountdownStatus;
   endTime: number;
   floatVisible: boolean;
+  alerting: boolean;
 }
 
 interface AddCountdownInput {
@@ -22,6 +23,7 @@ interface AddCountdownInput {
 
 interface UseCountdownsOptions {
   onFinish?: (countdown: Countdown) => void;
+  alertOnFinish?: boolean;
 }
 
 let keySeq = 0;
@@ -31,6 +33,8 @@ export function useCountdowns(options?: UseCountdownsOptions) {
   const ref = useRef<Countdown[]>([]);
   const onFinishRef = useRef(options?.onFinish);
   onFinishRef.current = options?.onFinish;
+  const alertOnFinishRef = useRef(options?.alertOnFinish ?? false);
+  alertOnFinishRef.current = options?.alertOnFinish ?? false;
 
   const commit = useCallback((next: Countdown[]) => {
     ref.current = next;
@@ -55,7 +59,12 @@ export function useCountdowns(options?: UseCountdownsOptions) {
         if (c.status !== "running") return c;
         const remainingMs = Math.max(0, c.endTime - now);
         if (remainingMs > 0) return { ...c, remainingMs };
-        const done: Countdown = { ...c, remainingMs: 0, status: "finished" };
+        const done: Countdown = {
+          ...c,
+          remainingMs: 0,
+          status: "finished",
+          alerting: alertOnFinishRef.current,
+        };
         finished.push(done);
         return done;
       });
@@ -79,6 +88,7 @@ export function useCountdowns(options?: UseCountdownsOptions) {
           status: autoStart ? "running" : "idle",
           endTime: autoStart ? Date.now() + durationMs : 0,
           floatVisible: autoStart,
+          alerting: false,
         },
       ]);
       return key;
@@ -112,7 +122,14 @@ export function useCountdowns(options?: UseCountdownsOptions) {
   );
 
   const reset = useCallback(
-    (key: string) => update(key, (c) => ({ ...c, status: "idle", remainingMs: c.totalMs })),
+    (key: string) =>
+      update(key, (c) => ({ ...c, status: "idle", remainingMs: c.totalMs, alerting: false })),
+    [update],
+  );
+
+  const rewind = useCallback(
+    (key: string) =>
+      update(key, (c) => ({ ...c, status: "paused", remainingMs: c.totalMs, alerting: false })),
     [update],
   );
 
@@ -123,7 +140,13 @@ export function useCountdowns(options?: UseCountdownsOptions) {
         status: "running",
         remainingMs: c.totalMs,
         endTime: Date.now() + c.totalMs,
+        alerting: false,
       })),
+    [update],
+  );
+
+  const acknowledge = useCallback(
+    (key: string) => update(key, (c) => ({ ...c, alerting: false })),
     [update],
   );
 
@@ -137,5 +160,16 @@ export function useCountdowns(options?: UseCountdownsOptions) {
     [update],
   );
 
-  return { countdowns, add, start, pause, reset, restart, remove, setFloatVisible };
+  return {
+    countdowns,
+    add,
+    start,
+    pause,
+    reset,
+    rewind,
+    restart,
+    acknowledge,
+    remove,
+    setFloatVisible,
+  };
 }

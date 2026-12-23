@@ -27,6 +27,7 @@ interface TimerState {
   savedTimers: SavedTimer[];
   seeThrough: boolean;
   showStartCount: boolean;
+  vibrateOnFinish: boolean;
 }
 
 interface TimerActions {
@@ -40,6 +41,7 @@ interface TimerActions {
   resetStartCount: (id: string) => void;
   toggleSeeThrough: () => void;
   toggleShowStartCount: () => void;
+  toggleVibrateOnFinish: () => void;
 }
 
 type TimerStore = TimerState & TimerActions;
@@ -55,6 +57,7 @@ const defaultState: TimerState = {
   savedTimers: [],
   seeThrough: false,
   showStartCount: true,
+  vibrateOnFinish: false,
 };
 
 // ── Context ─────────────────────────────────────────────────────
@@ -164,6 +167,10 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     setState((s) => ({ ...s, showStartCount: !s.showStartCount }));
   }, []);
 
+  const toggleVibrateOnFinish = useCallback(() => {
+    setState((s) => ({ ...s, vibrateOnFinish: !s.vibrateOnFinish }));
+  }, []);
+
   const store: TimerStore = {
     ...state,
     addTimer,
@@ -173,6 +180,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     resetStartCount,
     toggleSeeThrough,
     toggleShowStartCount,
+    toggleVibrateOnFinish,
   };
 
   return React.createElement(TimerContext.Provider, { value: store }, children);

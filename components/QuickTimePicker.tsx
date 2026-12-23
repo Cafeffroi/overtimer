@@ -9,20 +9,17 @@ import {
   Platform,
 } from 'react-native';
 import { colors, spacing, radii, shadows } from '../utils/theme';
-import { toMs } from '../utils/formatTime';
+import { toMs, compactDurationLabel } from '../utils/formatTime';
+import { t } from '../i18n';
 
 interface Props {
   onStart: (durationMs: number) => void;
 }
 
-const PRESETS = [
-  { label: '30s', ms: 30_000 },
-  { label: '1m', ms: 60_000 },
-  { label: '1m30', ms: 90_000 },
-  { label: '2m', ms: 120_000 },
-  { label: '3m', ms: 180_000 },
-  { label: '5m', ms: 300_000 },
-];
+const PRESETS = [30_000, 60_000, 90_000, 120_000, 180_000, 300_000].map((ms) => ({
+  label: compactDurationLabel(ms),
+  ms,
+}));
 
 export function QuickTimePicker({ onStart }: Props) {
   const [showCustom, setShowCustom] = useState(false);
@@ -40,7 +37,7 @@ export function QuickTimePicker({ onStart }: Props) {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.label}>Quick start</Text>
+      <Text style={styles.label}>{t.quickStart}</Text>
 
       {/* Preset buttons */}
       <View style={styles.presets}>
@@ -59,7 +56,7 @@ export function QuickTimePicker({ onStart }: Props) {
       {/* Custom toggle */}
       {!showCustom ? (
         <TouchableOpacity onPress={() => setShowCustom(true)}>
-          <Text style={styles.customToggle}>Custom time...</Text>
+          <Text style={styles.customToggle}>{t.customTime}</Text>
         </TouchableOpacity>
       ) : (
         <View style={styles.customRow}>
@@ -74,7 +71,7 @@ export function QuickTimePicker({ onStart }: Props) {
               returnKeyType="next"
               onSubmitEditing={() => secRef.current?.focus()}
             />
-            <Text style={styles.inputLabel}>m</Text>
+            <Text style={styles.inputLabel}>{t.units.m}</Text>
           </View>
           <Text style={styles.inputSep}>:</Text>
           <View style={styles.customInput}>
@@ -89,14 +86,14 @@ export function QuickTimePicker({ onStart }: Props) {
               returnKeyType="go"
               onSubmitEditing={handleCustomStart}
             />
-            <Text style={styles.inputLabel}>s</Text>
+            <Text style={styles.inputLabel}>{t.units.s}</Text>
           </View>
           <TouchableOpacity
             style={[styles.goBtn, customMs <= 0 && styles.goBtnDisabled]}
             onPress={handleCustomStart}
             disabled={customMs <= 0}
           >
-            <Text style={styles.goText}>Go</Text>
+            <Text style={styles.goText}>{t.go}</Text>
           </TouchableOpacity>
         </View>
       )}

@@ -1,0 +1,47 @@
+export const en = {
+  units: { h: 'h', m: 'm', s: 's' },
+  quickStart: 'Quick start',
+  customTime: 'Custom time...',
+  go: 'Go',
+  quickLabel: (duration: string) => `Quick · ${duration}`,
+
+  start: 'Start',
+  pause: 'Pause',
+  resume: 'Resume',
+  reset: 'Reset',
+  restart: 'Restart',
+
+  seeThrough: 'See-through mode',
+  showStartCount: 'Show set count',
+  vibrateOnFinish: 'Vibrate when finished',
+
+  savedTimers: 'Saved Timers',
+  addNew: '+ New',
+  noSavedTimers: 'No saved timers yet',
+  noSavedTimersHint: 'Create a timer and save it for quick access',
+
+  limitTitle: 'Timer limit reached',
+  limitMessage: (max: number) =>
+    `You can run up to ${max} timers at the same time. Close one to open another.`,
+  limitInline: (max: number) => `${max} timers running — close one to add another`,
+
+  deleteTitle: 'Delete Timer',
+  deleteConfirm: (title: string) => `Are you sure you want to delete "${title}"?`,
+  deleteConfirmShort: (title: string) => `Delete "${title}"?`,
+  delete: 'Delete',
+  cancel: 'Cancel',
+
+  newTimer: 'New Timer',
+  titleOptional: 'Title (optional)',
+  titlePlaceholder: 'e.g. Rest between sets',
+  duration: 'Duration',
+  saveTimer: 'Save Timer',
+
+  menuReset: 'Reset',
+  menuResetCounter: 'Reset ×',
+  menuClose: 'Close',
+
+  adPlaceholder: 'Ad Banner (native only)',
+};
+
+export type Translations = typeof en;

@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { colors, spacing, radii, shadows } from '../utils/theme';
 import { toMs, durationLabel } from '../utils/formatTime';
+import { t } from '../i18n';
 
 interface Props {
   visible: boolean;
@@ -50,25 +51,25 @@ export function TimerForm({ visible, onClose, onSave, initial }: Props) {
         <View style={styles.sheet}>
           <View style={styles.handle} />
 
-          <Text style={styles.heading}>New Timer</Text>
+          <Text style={styles.heading}>{t.newTimer}</Text>
 
-          <Text style={styles.label}>Title (optional)</Text>
+          <Text style={styles.label}>{t.titleOptional}</Text>
           <TextInput
             style={styles.input}
-            placeholder="e.g. Rest between sets"
+            placeholder={t.titlePlaceholder}
             placeholderTextColor={colors.textDim}
             value={title}
             onChangeText={setTitle}
             maxLength={40}
           />
 
-          <Text style={styles.label}>Duration</Text>
+          <Text style={styles.label}>{t.duration}</Text>
           <View style={styles.pickerRow}>
-            <NumberPicker value={hours} onChange={setHours} max={23} label="h" />
+            <NumberPicker value={hours} onChange={setHours} max={23} label={t.units.h} />
             <Text style={styles.pickerSeparator}>:</Text>
-            <NumberPicker value={minutes} onChange={setMinutes} max={59} label="m" />
+            <NumberPicker value={minutes} onChange={setMinutes} max={59} label={t.units.m} />
             <Text style={styles.pickerSeparator}>:</Text>
-            <NumberPicker value={seconds} onChange={setSeconds} max={59} label="s" />
+            <NumberPicker value={seconds} onChange={setSeconds} max={59} label={t.units.s} />
           </View>
 
           {isValid && (
@@ -77,14 +78,14 @@ export function TimerForm({ visible, onClose, onSave, initial }: Props) {
 
           <View style={styles.actions}>
             <TouchableOpacity style={styles.btnCancel} onPress={onClose}>
-              <Text style={styles.btnCancelText}>Cancel</Text>
+              <Text style={styles.btnCancelText}>{t.cancel}</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[styles.btnSave, !isValid && styles.btnDisabled]}
               onPress={handleSave}
               disabled={!isValid}
             >
-              <Text style={styles.btnSaveText}>Save Timer</Text>
+              <Text style={styles.btnSaveText}>{t.saveTimer}</Text>
             </TouchableOpacity>
           </View>
         </View>

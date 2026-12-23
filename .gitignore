@@ -2,3 +2,8 @@ node_modules/
 .expo/
 dist/
 *.log
+
+# Native folders are generated from app.json / app.config.js (npx expo prebuild)
+/android
+/ios
+

@@ -1,5 +1,5 @@
 // app/(tabs)/countdown.tsx
-import { SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, SafeAreaView, ScrollView, StyleSheet, View } from 'react-native';
 import { CountdownTimer } from '../../components/CountdownTimer';
 import { colors, spacing } from '../../utils/theme';
 
@@ -12,7 +12,12 @@ export default function CountdownScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.header}>
-          <Text style={styles.title}>Countdown</Text>
+          <Image
+            source={require('../../assets/overtimer_logo.png')}
+            style={styles.logo}
+            resizeMode="contain"
+            accessibilityLabel="OverTimer"
+          />
         </View>
         <CountdownTimer />
       </ScrollView>
@@ -32,13 +37,12 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xxl,
   },
   header: {
+    alignItems: 'center',
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.md,
+    paddingTop: spacing.md,
   },
-  title: {
-    color: colors.textPrimary,
-    fontSize: 28,
-    fontWeight: '800',
+  logo: {
+    width: 240,
+    height: 80,
   },
 });

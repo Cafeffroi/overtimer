@@ -1,8 +1,10 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native';
 import { colors, spacing, radii, shadows } from '../utils/theme';
 import { formatMs } from '../utils/formatTime';
 import { Countdown } from '../hooks/useCountdowns';
+import { useBlinkLoop } from '../hooks/useBlinkLoop';
+import { t } from '../i18n';
 import { CircularProgress } from './CircularProgress';
 
 interface Props {
@@ -14,6 +16,7 @@ interface Props {
   onPause: () => void;
   onReset: () => void;
   onRestart: () => void;
+  onAcknowledge: () => void;
   onRemove: () => void;
   onResetCounter: () => void;
 }
@@ -27,26 +30,36 @@ export function CountdownCard({
   onPause,
   onReset,
   onRestart,
+  onAcknowledge,
   onRemove,
   onResetCounter,
 }: Props) {
-  const { status, totalMs, remainingMs, label, savedTimerId } = countdown;
+  const { status, totalMs, remainingMs, label, savedTimerId, alerting } = countdown;
   const isFinished = status === 'finished';
   const progress = isFinished ? 1 : totalMs > 0 ? 1 - remainingMs / totalMs : 0;
   const showCounter = showStartCount && savedTimerId !== null && startCount > 0;
+  const blink = useBlinkLoop(isFinished && alerting);
 
   return (
     <View style={[styles.card, isFinished && styles.cardFinished]}>
-      <CircularProgress
-        size={84}
-        strokeWidth={5}
-        progress={progress}
-        color={isFinished ? colors.ringComplete : colors.ringActive}
+      <TouchableOpacity
+        onPress={onAcknowledge}
+        disabled={!(isFinished && alerting)}
+        activeOpacity={0.7}
       >
-        <Text style={[styles.time, isFinished && styles.timeFinished]}>
-          {formatMs(remainingMs)}
-        </Text>
-      </CircularProgress>
+        <Animated.View style={{ opacity: blink }}>
+          <CircularProgress
+            size={84}
+            strokeWidth={5}
+            progress={progress}
+            color={isFinished ? colors.ringComplete : colors.ringActive}
+          >
+            <Text style={[styles.time, isFinished && styles.timeFinished]}>
+              {formatMs(remainingMs)}
+            </Text>
+          </CircularProgress>
+        </Animated.View>
+      </TouchableOpacity>
 
       <View style={styles.info}>
         <Text style={styles.label} numberOfLines={1}>
@@ -68,32 +81,34 @@ export function CountdownCard({
         <View style={styles.controls}>
           {status === 'idle' && (
             <TouchableOpacity style={styles.btnPrimary} onPress={onStart}>
-              <Text style={styles.btnPrimaryText}>Start</Text>
+              <Text style={styles.btnPrimaryText}>{t.start}</Text>
             </TouchableOpacity>
           )}
           {status === 'running' && (
             <TouchableOpacity style={styles.btnSecondary} onPress={onPause}>
-              <Text style={styles.btnSecondaryText}>Pause</Text>
+              <Text style={styles.btnSecondaryText}>{t.pause}</Text>
             </TouchableOpacity>
           )}
           {status === 'paused' && (
             <>
               <TouchableOpacity style={styles.btnSecondary} onPress={onReset}>
-                <Text style={styles.btnSecondaryText}>Reset</Text>
+                <Text style={styles.btnSecondaryText}>{t.reset}</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.btnPrimary} onPress={onResume}>
-                <Text style={styles.btnPrimaryText}>Resume</Text>
+                <Text style={styles.btnPrimaryText}>{t.resume}</Text>
               </TouchableOpacity>
             </>
           )}
           {isFinished && (
             <>
               <TouchableOpacity style={styles.btnSecondary} onPress={onReset}>
-                <Text style={styles.btnSecondaryText}>Reset</Text>
+                <Text style={styles.btnSecondaryText}>{t.reset}</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.btnPrimary} onPress={onRestart}>
-                <Text style={styles.btnPrimaryText}>Restart</Text>
-              </TouchableOpacity>
+              {!alerting && (
+                <TouchableOpacity style={styles.btnPrimary} onPress={onRestart}>
+                  <Text style={styles.btnPrimaryText}>{t.restart}</Text>
+                </TouchableOpacity>
+              )}
             </>
           )}
         </View>
@@ -153,7 +168,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   counterText: {
-    color: colors.secondary,
+    color: colors.secondaryLight,
     fontSize: 13,
     fontWeight: '700',
   },

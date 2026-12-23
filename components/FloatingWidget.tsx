@@ -12,69 +12,97 @@ import {
 import { colors, radii, shadows } from '../utils/theme';
 import { formatMs } from '../utils/formatTime';
 import { RadialMenu, RadialMenuItem } from './RadialMenu';
+import { useBlinkLoop } from '../hooks/useBlinkLoop';
+import { t } from '../i18n';
 
 const { width: SCREEN_W } = Dimensions.get('window');
 const WIDGET_SIZE = 80;
+const TAP_SLOP = 5;
+const DOUBLE_TAP_MS = 300;
 
 interface Props {
   label?: string;
+  startCount?: number;
   initialY?: number;
   remainingMs: number;
   isRunning: boolean;
   isFinished: boolean;
+  isAlerting?: boolean;
   seeThrough: boolean;
   onReset: () => void;
+  onDoubleTap: () => void;
+  onTap?: () => void;
   onRestart: () => void;
+  onAcknowledge?: () => void;
   onResetCounter: () => void;
   onDismiss: () => void;
 }
 
-const RADIAL_ITEMS: RadialMenuItem[] = [
-  { id: 'reset', label: 'Reset', icon: '↺', color: colors.secondary + '30' },
-  { id: 'resetCounter', label: 'Reset ×', icon: '0', color: colors.warning + '30' },
-  { id: 'dismiss', label: 'Close', icon: '✕', color: colors.danger + '30' },
+const radialItems = (startCount: number): RadialMenuItem[] => [
+  { id: 'reset', label: t.menuReset, icon: '↺', color: colors.secondaryLight + '30' },
+  { id: 'resetCounter', label: t.menuResetCounter, icon: String(startCount), color: colors.warning + '30' },
+  { id: 'dismiss', label: t.menuClose, icon: '✕', color: colors.danger + '30' },
 ];
 
 export function FloatingWidget({
   label,
+  startCount = 0,
   initialY = 120,
   remainingMs,
   isRunning,
   isFinished,
+  isAlerting = false,
   seeThrough,
   onReset,
+  onDoubleTap,
+  onTap,
   onRestart,
+  onAcknowledge,
   onResetCounter,
   onDismiss,
 }: Props) {
   const pan = useRef(new Animated.ValueXY({ x: SCREEN_W - WIDGET_SIZE - 16, y: initialY })).current;
   const [menuVisible, setMenuVisible] = useState(false);
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const longPressFired = useRef(false);
+  const lastTapAt = useRef(0);
+  const onDoubleTapRef = useRef(onDoubleTap);
+  onDoubleTapRef.current = onDoubleTap;
+  const onTapRef = useRef(onTap);
+  onTapRef.current = onTap;
+  const alertingRef = useRef(false);
+  alertingRef.current = isFinished && isAlerting;
+  const onAcknowledgeRef = useRef(onAcknowledge);
+  onAcknowledgeRef.current = onAcknowledge;
+  const alertBlink = useBlinkLoop(isFinished && isAlerting);
   const blinkAnim = useRef(new Animated.Value(1)).current;
   const [blinkDone, setBlinkDone] = useState(false);
   const prevFinished = useRef(false);
 
-  // Blink 3 times when timer finishes
   useEffect(() => {
     if (isFinished && !prevFinished.current) {
-      setBlinkDone(false);
-      Animated.sequence([
-        Animated.timing(blinkAnim, { toValue: 0.15, duration: 150, useNativeDriver: true }),
-        Animated.timing(blinkAnim, { toValue: 1, duration: 150, useNativeDriver: true }),
-        Animated.timing(blinkAnim, { toValue: 0.15, duration: 150, useNativeDriver: true }),
-        Animated.timing(blinkAnim, { toValue: 1, duration: 150, useNativeDriver: true }),
-        Animated.timing(blinkAnim, { toValue: 0.15, duration: 150, useNativeDriver: true }),
-        Animated.timing(blinkAnim, { toValue: 1, duration: 150, useNativeDriver: true }),
-      ]).start(() => {
+      if (isAlerting) {
         setBlinkDone(true);
-      });
+      } else {
+        setBlinkDone(false);
+        Animated.sequence([
+          Animated.timing(blinkAnim, { toValue: 0.15, duration: 150, useNativeDriver: true }),
+          Animated.timing(blinkAnim, { toValue: 1, duration: 150, useNativeDriver: true }),
+          Animated.timing(blinkAnim, { toValue: 0.15, duration: 150, useNativeDriver: true }),
+          Animated.timing(blinkAnim, { toValue: 1, duration: 150, useNativeDriver: true }),
+          Animated.timing(blinkAnim, { toValue: 0.15, duration: 150, useNativeDriver: true }),
+          Animated.timing(blinkAnim, { toValue: 1, duration: 150, useNativeDriver: true }),
+        ]).start(() => {
+          setBlinkDone(true);
+        });
+      }
     }
     if (!isFinished) {
       setBlinkDone(false);
       blinkAnim.setValue(1);
     }
     prevFinished.current = isFinished;
-  }, [isFinished, blinkAnim]);
+  }, [isFinished, isAlerting, blinkAnim]);
 
   const panResponder = useRef(
     PanResponder.create({
@@ -82,7 +110,9 @@ export function FloatingWidget({
       onMoveShouldSetPanResponder: () => true,
 
       onPanResponderGrant: () => {
+        longPressFired.current = false;
         longPressTimer.current = setTimeout(() => {
+          longPressFired.current = true;
           setMenuVisible(true);
         }, 600);
 
@@ -105,11 +135,34 @@ export function FloatingWidget({
         })(_, gesture);
       },
 
-      onPanResponderRelease: () => {
+      onPanResponderRelease: (_, gesture) => {
         if (longPressTimer.current) {
           clearTimeout(longPressTimer.current);
+          longPressTimer.current = null;
         }
         pan.flattenOffset();
+
+        const isTap =
+          !longPressFired.current &&
+          Math.abs(gesture.dx) <= TAP_SLOP &&
+          Math.abs(gesture.dy) <= TAP_SLOP;
+        if (!isTap) {
+          lastTapAt.current = 0;
+          return;
+        }
+        if (alertingRef.current) {
+          lastTapAt.current = 0;
+          onAcknowledgeRef.current?.();
+          return;
+        }
+        const now = Date.now();
+        if (now - lastTapAt.current <= DOUBLE_TAP_MS) {
+          lastTapAt.current = 0;
+          onDoubleTapRef.current();
+        } else {
+          lastTapAt.current = now;
+          onTapRef.current?.();
+        }
       },
     })
   ).current;
@@ -120,7 +173,8 @@ export function FloatingWidget({
     if (id === 'dismiss') onDismiss();
   };
 
-  const showRestart = isFinished && blinkDone;
+  const alertingNow = isFinished && isAlerting;
+  const showRestart = isFinished && blinkDone && !alertingNow;
   const borderColor = isFinished ? colors.success : colors.accent;
 
   return (
@@ -130,7 +184,7 @@ export function FloatingWidget({
           styles.widget,
           {
             transform: pan.getTranslateTransform(),
-            opacity: seeThrough && !isFinished ? 0.5 : blinkAnim,
+            opacity: alertingNow ? alertBlink : seeThrough && !isFinished ? 0.5 : blinkAnim,
             borderColor,
           },
         ]}
@@ -143,7 +197,7 @@ export function FloatingWidget({
             activeOpacity={0.7}
           >
             <Text style={styles.restartIcon}>▶</Text>
-            <Text style={styles.restartLabel}>Restart</Text>
+            <Text style={styles.restartLabel}>{t.restart}</Text>
           </TouchableOpacity>
         ) : (
           <>
@@ -162,7 +216,7 @@ export function FloatingWidget({
 
       <RadialMenu
         visible={menuVisible}
-        items={RADIAL_ITEMS}
+        items={radialItems(startCount)}
         onSelect={handleRadialSelect}
         onClose={() => setMenuVisible(false)}
       />

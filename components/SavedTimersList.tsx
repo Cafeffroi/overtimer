@@ -12,6 +12,7 @@ import {
 import { colors, spacing, radii, shadows } from '../utils/theme';
 import { durationLabel } from '../utils/formatTime';
 import { SavedTimer, useTimerStore } from '../store/timerStore';
+import { t } from '../i18n';
 
 interface Props {
   onSelectTimer: (timer: SavedTimer) => void;
@@ -28,9 +29,9 @@ export function SavedTimersList({ onSelectTimer, activeIds = [] }: Props) {
     return (
       <View style={styles.empty}>
         <Text style={styles.emptyIcon}>📌</Text>
-        <Text style={styles.emptyText}>No saved timers yet</Text>
+        <Text style={styles.emptyText}>{t.noSavedTimers}</Text>
         <Text style={styles.emptySubtext}>
-          Create a timer and save it for quick access
+          {t.noSavedTimersHint}
         </Text>
       </View>
     );
@@ -54,16 +55,16 @@ export function SavedTimersList({ onSelectTimer, activeIds = [] }: Props) {
             style={styles.deleteBtn}
             onPress={() => {
               if (Platform.OS === 'web') {
-                if (window.confirm(`Delete "${item.title}"?`)) {
+                if (window.confirm(t.deleteConfirmShort(item.title))) {
                   removeTimer(item.id);
                 }
               } else {
                 Alert.alert(
-                  'Delete Timer',
-                  `Are you sure you want to delete "${item.title}"?`,
+                  t.deleteTitle,
+                  t.deleteConfirm(item.title),
                   [
-                    { text: 'Cancel', style: 'cancel' },
-                    { text: 'Delete', style: 'destructive', onPress: () => removeTimer(item.id) },
+                    { text: t.cancel, style: 'cancel' },
+                    { text: t.delete, style: 'destructive', onPress: () => removeTimer(item.id) },
                   ]
                 );
               }
@@ -153,7 +154,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   countText: {
-    color: colors.secondary,
+    color: colors.secondaryLight,
     fontSize: 13,
     fontWeight: '600',
   },

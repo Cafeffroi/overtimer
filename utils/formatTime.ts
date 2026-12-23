@@ -1,4 +1,5 @@
 // utils/formatTime.ts
+import { t } from '../i18n';
 
 /** Pad number to 2 digits */
 export const pad = (n: number): string => n.toString().padStart(2, '0');
@@ -31,8 +32,14 @@ export const fromMs = (ms: number): { hours: number; minutes: number; seconds: n
 export const durationLabel = (ms: number): string => {
   const { hours, minutes, seconds } = fromMs(ms);
   const parts: string[] = [];
-  if (hours > 0) parts.push(`${hours}h`);
-  if (minutes > 0) parts.push(`${minutes}m`);
-  if (seconds > 0 || parts.length === 0) parts.push(`${seconds}s`);
+  if (hours > 0) parts.push(`${hours}${t.units.h}`);
+  if (minutes > 0) parts.push(`${minutes}${t.units.m}`);
+  if (seconds > 0 || parts.length === 0) parts.push(`${seconds}${t.units.s}`);
   return parts.join(' ');
+};
+
+export const compactDurationLabel = (ms: number): string => {
+  const { minutes, seconds } = fromMs(ms);
+  if (minutes === 0) return `${seconds}${t.units.s}`;
+  return `${minutes}${t.units.m}${seconds > 0 ? pad(seconds) : ''}`;
 };
