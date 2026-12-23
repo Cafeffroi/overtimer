@@ -22,7 +22,11 @@
         "backgroundColor": "#000000"
       },
       "package": "com.atomiclabs.overtimer",
-      "permissions": ["SYSTEM_ALERT_WINDOW", "FOREGROUND_SERVICE", "VIBRATE"]
+      "permissions": ["SYSTEM_ALERT_WINDOW", "FOREGROUND_SERVICE", "VIBRATE"],
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"

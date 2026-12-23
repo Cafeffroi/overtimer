@@ -16,6 +16,8 @@ export const fr: Translations = {
   seeThrough: "Mode transparent",
   showStartCount: "Afficher le nombre de séries",
   vibrateOnFinish: "Vibrer à la fin",
+  floatOverApps: "Bulles par-dessus les autres applis",
+  notificationActive: (n) => (n === 1 ? "1 minuteur actif" : `${n} minuteurs actifs`),
 
   savedTimers: "Minuteurs enregistrés",
   addNew: "+ Nouveau",

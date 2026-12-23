@@ -87,6 +87,16 @@ Actions: `addTimer(title, durationMs)` (returns id), `removeTimer`, `updateTimer
 - Double tap on a bubble calls `rewind(key)`: back to full duration, paused, bubble stays (no start counter increment, Resume continues). Detected in the PanResponder release: a tap is a release without long press and with movement ≤ 5 px, two taps within 300 ms = double tap. On the finished ▶ Restart face the inner button takes the taps instead
 - Deleting a saved timer asks for confirmation: `Alert.alert` on native, `window.confirm` on web
 
+## System overlay (Android, `modules/overtimer-overlay`)
+- Local Expo module (Kotlin), autolinked from `modules/`. JS API in `modules/overtimer-overlay/index.ts` (`requireOptionalNativeModule`: null on iOS/web, every call is a no-op). Wired by `hooks/useSystemOverlay.ts`
+- Setting `floatOverApps` (persisted, Android-only row "Float over other apps"). Turning it on opens the system "Display over other apps" screen; the flag is set when the app returns active and `canDrawOverlays()` is true. If the permission is revoked later, the flag is reset on next resume
+- JS -> native: `syncOverlay(payload)` on every structural change (signature excludes `remainingMs` of running timers, so no 50 ms spam). Payload: settings + timers `{ key, label, totalMs, remainingMs, status, endTime, alerting, floatVisible }` + translated notification/restart labels
+- Native shows bubbles **only while the app is in background** (`OnActivityEntersBackground`); in foreground the in-app `FloatingWidget` is used. Native ticks every 100 ms from `endTime` (JS timers are paused in background), detects finish, vibrates (`[0,800,600]` loop) if `vibrateOnFinish`, blinks 00:00 until tapped
+- Native gestures: drag, tap = pause/resume (finished + alerting: acknowledge; finished: restart), double tap = rewind (full duration, paused), long press = bring OverTimer to front. Each action emits `onAction { action, key, status, remainingMs, endTime, alerting }`; JS applies it with `applyExternal` (and increments the set count on `restart`)
+- `OverlayService`: foreground service, type `specialUse` (subtype property in the module manifest), ongoing low-importance notification ("N active timers"). Started from foreground as soon as an active floating timer exists (Android 12+ forbids starting an FGS from background), stopped when none. Play Console needs the special-use FGS declaration + demo video
+- Android's own Settings app force-hides third-party overlays (security): test over another app (YouTube, TikTok...)
+- Verified on emulator (API 37): permission flow, FGS type, bubble over YouTube / home screen counting in background, vibration at zero, acknowledge, tap-to-restart without bringing the app to front, see-through alpha. Not yet verified by hand: pause/resume, double-tap rewind, long press, real phone
+
 ## Internationalization
 - English (default/fallback) and French, chosen from the phone's first preferred language at launch; no in-app language setting
 - Usage: `import { t } from '../i18n'` then `t.start`, `t.limitMessage(max)`. No library, plain typed objects
@@ -120,7 +130,7 @@ Actions: `addTimer(title, durationMs)` (returns id), `removeTimer`, `updateTimer
 ## Next steps
 
 ### Before v1 on Google Play (decided: overlay ships in v1, Android first)
-- **Android system overlay (headline feature)**: bubbles must float over other apps (e.g. TikTok during rest). Needs a local Expo module (Kotlin): overlay window via `SYSTEM_ALERT_WINDOW` (user grants "Display over other apps"), foreground service to keep countdowns + bubbles alive in background (Android 14+: declared FGS type, likely `specialUse`, plus Play Console declaration with a demo video). Keep `SYSTEM_ALERT_WINDOW` and `FOREGROUND_SERVICE` in `app.json` for this
+- **Android system overlay (headline feature)**: implemented (see System overlay section). Remaining: test on a real phone, record the Play FGS demo video, screenshots.
 - Release prep done: `eas.json` (production = .aab, remote versionCode auto-increment), `store/listing.md` (EN/FR, lengths checked), `docs/privacy-policy.md` (EN/FR, contact francois.ringler@gmail.com, publisher Atomic Labs), `assets/store/feature-graphic.png` + `play-store-icon.png`
 - Still to do: publish the privacy policy (GitHub Pages from `/docs`), phone screenshots showing a bubble over another app, `eas init` (adds the EAS projectId to app.json)
 - Personal Play account: closed test with 12+ testers for 14 consecutive days before production access

@@ -150,6 +150,12 @@ export function useCountdowns(options?: UseCountdownsOptions) {
     [update],
   );
 
+  const applyExternal = useCallback(
+    (key: string, patch: Pick<Countdown, "status" | "remainingMs" | "endTime" | "alerting">) =>
+      update(key, (c) => ({ ...c, ...patch })),
+    [update],
+  );
+
   const remove = useCallback(
     (key: string) => commit(ref.current.filter((c) => c.key !== key)),
     [commit],
@@ -169,6 +175,7 @@ export function useCountdowns(options?: UseCountdownsOptions) {
     rewind,
     restart,
     acknowledge,
+    applyExternal,
     remove,
     setFloatVisible,
   };

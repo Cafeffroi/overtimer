@@ -14,6 +14,8 @@ export const en = {
   seeThrough: 'See-through mode',
   showStartCount: 'Show set count',
   vibrateOnFinish: 'Vibrate when finished',
+  floatOverApps: 'Float over other apps',
+  notificationActive: (n: number) => (n === 1 ? '1 active timer' : `${n} active timers`),
 
   savedTimers: 'Saved Timers',
   addNew: '+ New',

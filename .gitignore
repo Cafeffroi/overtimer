@@ -1,9 +1,37 @@
 node_modules/
 .expo/
 dist/
+web-build/
 *.log
 
 # Native folders are generated from app.json / app.config.js (npx expo prebuild)
 /android
 /ios
 
+# Build outputs of local native modules (modules/*)
+build/
+.gradle/
+.cxx/
+.kotlin/
+local.properties
+*.iml
+
+# Build artifacts
+*.apk
+*.aab
+*.ipa
+
+# Signing keys and secrets (never commit)
+*.jks
+*.keystore
+*.p8
+*.p12
+*.key
+*.mobileprovision
+.env
+.env*.local
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/

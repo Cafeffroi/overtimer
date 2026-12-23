@@ -11,6 +11,7 @@ Built with [Expo](https://expo.dev) (SDK 54), React Native and TypeScript.
 - **Saved timers**: named presets stored on the device
 - **Set counter**: counts how many times each saved timer was started (one per set)
 - **Floating bubbles**: one draggable bubble per active timer, tap to pause/resume, double tap to rewind it, long press for the radial menu
+- **Over other apps (Android)**: the bubbles keep floating and counting on top of any app (TikTok, YouTube…) while OverTimer is in the background
 - **See-through mode**: dims the screen while timers are running
 - **Vibrate when finished** (optional): the phone vibrates and 00:00 blinks until you tap it, then Restart is offered
 - **English and French**, picked automatically from the phone's language
@@ -70,6 +71,15 @@ npm run ios       # npx expo run:ios (macOS + Xcode only)
 ```
 
 The `android/` and `ios/` folders are generated from `app.json` and are not committed. Run `npx expo prebuild --clean` after changing native config.
+
+Local Android builds need **JDK 17** (`JAVA_HOME`). Behind a corporate proxy that re-signs HTTPS, make Java use the Windows certificate store, otherwise Gradle cannot download plugins:
+
+```powershell
+$env:JAVA_HOME = "<path to JDK 17>"
+$env:JAVA_TOOL_OPTIONS = '-Djavax.net.ssl.trustStoreType=Windows-ROOT'
+```
+
+The floating-over-other-apps feature is a local native module in `modules/overtimer-overlay` (Kotlin). It only works in a native build, not on web.
 
 ## Release (Google Play)
 

@@ -19,6 +19,7 @@ import { TimerForm } from './TimerForm';
 import { SavedTimersList } from './SavedTimersList';
 import { FloatingWidget } from './FloatingWidget';
 import { QuickTimePicker } from './QuickTimePicker';
+import { useSystemOverlay } from '../hooks/useSystemOverlay';
 import { t } from '../i18n';
 // import * as Haptics from 'expo-haptics'; // Uncomment after install
 // import { useKeepAwake } from 'expo-keep-awake'; // Uncomment after install
@@ -64,10 +65,19 @@ export function CountdownTimer() {
     rewind,
     restart,
     acknowledge,
+    applyExternal,
     remove,
     setFloatVisible,
   } = useCountdowns({ onFinish, alertOnFinish: vibrateOnFinish });
   // useKeepAwake();
+
+  const { overlaySupported, floatOverApps, toggleFloatOverApps } = useSystemOverlay({
+    countdowns,
+    applyExternal,
+    onExternalRestart: (c) => {
+      if (c.savedTimerId) incrementStartCount(c.savedTimerId);
+    },
+  });
 
   const anyAlerting = countdowns.some((c) => c.alerting);
 
@@ -193,6 +203,17 @@ export function CountdownTimer() {
             {...webActiveThumb(colors.accent)}
           />
         </View>
+        {overlaySupported && (
+          <View style={styles.optionRow}>
+            <Text style={styles.optionLabel}>{t.floatOverApps}</Text>
+            <Switch
+              value={floatOverApps}
+              onValueChange={toggleFloatOverApps}
+              trackColor={{ false: colors.surface, true: colors.accentDim }}
+              thumbColor={floatOverApps ? colors.accent : colors.textDim}
+            />
+          </View>
+        )}
       </View>
 
       {/* ── Saved Timers ────────────────────────────────────── */}
