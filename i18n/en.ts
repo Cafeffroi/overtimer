@@ -27,6 +27,9 @@ export const en = {
   noSavedTimers: 'No saved timers yet',
   noSavedTimersHint: 'Create a timer and save it for quick access',
 
+  scrollPrevious: 'Show previous timers',
+  scrollNext: 'Show more timers',
+
   limitTitle: 'Timer limit reached',
   limitMessage: (max: number) =>
     `You can run up to ${max} timers at the same time. Close one to open another.`,

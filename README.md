@@ -1,6 +1,6 @@
 # OverTimer
 
-A minimal countdown timer app for iOS and Android, built for workouts and anything that needs several rest timers at once. Run up to 4 countdowns side by side, save your favorite durations as presets, track how many times you started each one, and keep an eye on them through draggable floating bubbles.
+A minimal countdown timer app for Android, built for workouts and anything that needs several rest timers at once. Run up to 4 countdowns side by side, save your favorite durations as presets, track how many times you started each one, and keep an eye on them through draggable floating bubbles.
 
 Built with [Expo](https://expo.dev) (SDK 54), React Native and TypeScript.
 

@@ -7,7 +7,7 @@ Limits: app name 30, short description 80, full description 4000 characters.
 
 ### App name
 
-OverTimer: Rest Timers
+OverTimer: Floating Timers
 
 ### Short description
 
@@ -40,7 +40,7 @@ Permissions: "Display over other apps" is only used to show the floating timer b
 
 ### App name
 
-OverTimer : Minuteurs repos
+OverTimer : Minuteurs flottants
 
 ### Short description
 

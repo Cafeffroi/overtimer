@@ -33,7 +33,7 @@ components/
   CountdownCard.tsx         Compact card for one active countdown (small ring, label, counter, controls, ✕ close)
   QuickTimePicker.tsx       Preset pills (30s, 1m, 1m30, 2m, 3m, 5m) + custom mm:ss input
   TimerForm.tsx             Modal to create a saved timer, tappable number pickers (number-pad keyboard)
-  SavedTimersList.tsx       Horizontal list, delete button with confirmation, highlights timers already open (`activeIds`)
+  SavedTimersList.tsx       Horizontal list, delete button with confirmation, highlights timers already open (`activeIds`), tappable side arrows shown only when there is more to scroll in that direction
   CircularProgress.tsx
   FloatingWidget.tsx        In-app draggable widget
   RadialMenu.tsx

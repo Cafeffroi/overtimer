@@ -30,6 +30,9 @@ export const fr: Translations = {
   noSavedTimersHint:
     "Créez un minuteur et enregistrez-le pour y accéder rapidement",
 
+  scrollPrevious: "Voir les minuteurs précédents",
+  scrollNext: "Voir plus de minuteurs",
+
   limitTitle: "Limite de minuteurs atteinte",
   limitMessage: (max) =>
     `Vous pouvez lancer jusqu'à ${max} minuteurs en même temps. Fermez-en un pour en ouvrir un autre.`,
