@@ -13,7 +13,7 @@ export const fr: Translations = {
   reset: "Réinit.",
   restart: "Relancer",
 
-  seeThrough: "Bulles transparentes",
+  bubbleOpacity: "Opacité des bulles",
   showStartCount: "Afficher le nombre de séries",
   vibrateOnFinish: "Vibrer à la fin",
   floatOverApps: "Bulles par-dessus les autres applis",

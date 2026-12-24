@@ -18,7 +18,7 @@ class TimerRecord : Record {
 class SyncPayload : Record {
   @Field val enabled: Boolean = false
   @Field val vibrateOnFinish: Boolean = false
-  @Field val seeThrough: Boolean = false
+  @Field val bubbleOpacity: Double = 1.0
   @Field val notificationTitle: String = ""
   @Field val notificationBody: String = ""
   @Field val restartLabel: String = "Restart"

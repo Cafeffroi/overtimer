@@ -56,9 +56,9 @@ utils/
 
 ## Store API (`useTimerStore(selector)`)
 
-State: `savedTimers`, `seeThrough`, `showStartCount`, `vibrateOnFinish` (a legacy `chronometerHistory` key in storage is dropped on load)
+State: `savedTimers`, `bubbleOpacity` (0.1 to 1, replaces the old `seeThrough` boolean, migrated on load), `showStartCount`, `vibrateOnFinish` (a legacy `chronometerHistory` key in storage is dropped on load)
 
-Actions: `addTimer(title, durationMs)` (returns id), `removeTimer`, `updateTimer`, `incrementStartCount`, `resetStartCount`, `toggleSeeThrough`, `toggleShowStartCount`, `toggleVibrateOnFinish`
+Actions: `addTimer(title, durationMs)` (returns id), `removeTimer`, `updateTimer`, `incrementStartCount`, `resetStartCount`, `setBubbleOpacity`, `toggleShowStartCount`, `toggleVibrateOnFinish`
 
 `SavedTimer`: `{ id, title, durationMs, startCount, createdAt, lastUsedAt }`
 
@@ -76,7 +76,7 @@ Actions: `addTimer(title, durationMs)` (returns id), `removeTimer`, `updateTimer
 ## Behaviors already implemented
 
 - Multiple timers: up to `MAX_ACTIVE_TIMERS` (4, exported from `CountdownTimer.tsx`), shown as a vertical list of `CountdownCard`s. Hard cap for everyone (not a Pro feature)
-- Screen order in `CountdownTimer`: active cards, quick picker (replaced by a "limit reached" text at the cap, `minHeight: 120`), options (see-through, show start counter), saved timers list at the bottom (one-hand reach)
+- Screen order in `CountdownTimer`: active cards, saved timers list, options (bubble opacity slider, show start counter...). The quick picker is hidden for now: set `SHOW_QUICK_START` to `true` in `CountdownTimer.tsx` to bring it back (and restore its store listing paragraph)
 - Quick preset → new card that starts immediately (label `Quick · 1m 30s`, no `savedTimerId`, no counter)
 - Saved timer tap → new idle card. The same saved timer cannot be open twice: tapping an already open one does nothing (it is highlighted in the list). At the cap, an alert explains the limit
 - Saving a new timer from `TimerForm` also opens it as an idle card if under the cap
@@ -85,7 +85,9 @@ Actions: `addTimer(title, durationMs)` (returns id), `removeTimer`, `updateTimer
 - Start counter increments on Start (from idle) and Restart (after finished). It does NOT increment on Resume. Quick one-time timers have no `savedTimerId`, so no counter
 - Counter badge (`×N ↺`) with a reset button; also available in the floating widget radial menu ("Reset ×")
 - Restart is a single atomic call (`restart(key)`), no setTimeout
-- See-through only affects the bubbles (in-app and overlay): 75% opacity until finished. The app screen itself is never dimmed
+- `bubbleOpacity` applies to the bubbles only (in-app and overlay) until they finish. The app screen itself is never dimmed
+- Closing a card (✕) resets that saved timer's set count. Close in the radial menu only hides the bubble and keeps the count
+- The radial menu opens around the bubble: full circle when it fits, otherwise an arc facing the free side. Same algorithm in `utils/radialLayout.ts` and `RadialMenuView.kt`, keep them in sync
 - "Vibrate when finished" setting (after "Show start counter", persisted, off by default): while any countdown is `alerting`, `CountdownTimer` runs `Vibration.vibrate([0, 800, 600], true)` (one shared loop, cancelled when none is alerting or on unmount). An alerting card shows a blinking 00:00 ring (tap it to acknowledge) and only Reset (which also acknowledges); Restart appears once acknowledged. The alerting bubble skips the 3-blink sequence and blinks 00:00 continuously (`useBlinkLoop`); a single tap acknowledges it (double tap is disabled while alerting), then ▶ Restart is shown. Turning the setting off acknowledges every alerting countdown. Android `VIBRATE` permission is declared in `app.json`. Foreground only: JS timers do not run while the app is backgrounded
 - Floating widget: one draggable bubble per non-idle countdown (shows its label), stacked on the right at `y = 120 + index * 92` on mount. Shown on first Start. When a countdown reaches 00:00 its bubble blinks 3 times, then shows a ▶ Restart button. Long press opens the radial menu (Reset, Reset ×, Close); Close only hides that bubble
 - Single tap on a bubble (`onTap`) toggles pause/resume immediately (running → pause, paused → `start`, no effect when finished). No delay is needed to disambiguate from double tap: the first tap toggles, the second rewinds, so a double tap always ends at full duration, paused

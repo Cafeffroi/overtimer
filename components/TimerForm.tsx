@@ -5,6 +5,7 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
+  Pressable,
   StyleSheet,
   Modal,
   Platform,
@@ -48,6 +49,7 @@ export function TimerForm({ visible, onClose, onSave, initial }: Props) {
       onRequestClose={onClose}
     >
       <View style={styles.overlay}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t.cancel} />
         <View style={styles.sheet}>
           <View style={styles.handle} />
 

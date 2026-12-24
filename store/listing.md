@@ -26,9 +26,6 @@ Run up to 4 countdowns side by side: a different rest time for each exercise, ea
 SAVED TIMERS & SET COUNT
 Save your usual rest times as presets and start them in one tap. OverTimer counts how many times each one was started, so you always know which set you are on.
 
-QUICK START
-30s, 1m, 1m30, 2m, 3m, 5m, or any custom duration.
-
 KNOW WHEN IT'S TIME
 Optional vibration when a countdown reaches zero: the time blinks until you tap it, then restart your rest in one tap.
 
@@ -61,9 +58,6 @@ Jusqu'à 4 comptes à rebours en parallèle : un temps de repos différent par e
 
 MINUTEURS ENREGISTRÉS ET NOMBRE DE SÉRIES
 Enregistrez vos temps de repos habituels et lancez-les d'un seul geste. OverTimer compte combien de fois chacun a été lancé : vous savez toujours à quelle série vous en êtes.
-
-LANCEMENT RAPIDE
-30s, 1min, 1min30, 2min, 3min, 5min, ou n'importe quelle durée personnalisée.
 
 NE RATEZ PLUS LA FIN
 Vibration facultative quand un compte à rebours arrive à zéro : le temps clignote jusqu'à ce que vous le touchiez, puis relancez votre repos d'un geste.

@@ -11,7 +11,7 @@ export const en = {
   reset: 'Reset',
   restart: 'Restart',
 
-  seeThrough: 'See-through bubbles',
+  bubbleOpacity: 'Bubble opacity',
   showStartCount: 'Show set count',
   vibrateOnFinish: 'Vibrate when finished',
   floatOverApps: 'Float over other apps',

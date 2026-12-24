@@ -10,10 +10,11 @@ import {
   Alert,
   Vibration,
 } from 'react-native';
+import Slider from '@react-native-community/slider';
 import { colors, spacing, radii, shadows } from '../utils/theme';
 import { durationLabel } from '../utils/formatTime';
 import { useCountdowns, Countdown } from '../hooks/useCountdowns';
-import { useTimerStore, SavedTimer } from '../store/timerStore';
+import { MIN_BUBBLE_OPACITY, useTimerStore, SavedTimer } from '../store/timerStore';
 import { CountdownCard } from './CountdownCard';
 import { TimerForm } from './TimerForm';
 import { SavedTimersList } from './SavedTimersList';
@@ -25,6 +26,7 @@ import { t } from '../i18n';
 // import { useKeepAwake } from 'expo-keep-awake'; // Uncomment after install
 
 export const MAX_ACTIVE_TIMERS = 4;
+const SHOW_QUICK_START = false;
 const VIBRATION_PATTERN = [0, 800, 600];
 
 const webActiveThumb = (color: string): object =>
@@ -41,8 +43,8 @@ const notify = (title: string, message: string) => {
 export function CountdownTimer() {
   const [formVisible, setFormVisible] = useState(false);
 
-  const seeThrough = useTimerStore((s) => s.seeThrough);
-  const toggleSeeThrough = useTimerStore((s) => s.toggleSeeThrough);
+  const bubbleOpacity = useTimerStore((s) => s.bubbleOpacity);
+  const setBubbleOpacity = useTimerStore((s) => s.setBubbleOpacity);
   const showStartCount = useTimerStore((s) => s.showStartCount);
   const toggleShowStartCount = useTimerStore((s) => s.toggleShowStartCount);
   const vibrateOnFinish = useTimerStore((s) => s.vibrateOnFinish);
@@ -131,6 +133,11 @@ export function CountdownTimer() {
     if (c.savedTimerId) resetStartCount(c.savedTimerId);
   };
 
+  const handleRemove = (c: Countdown) => {
+    remove(c.key);
+    handleResetCounter(c);
+  };
+
   const handleSaveNew = (title: string, durationMs: number) => {
     const id = addTimer(title, durationMs);
     if (canAdd) add({ savedTimerId: id, label: title, durationMs });
@@ -157,33 +164,54 @@ export function CountdownTimer() {
               onReset={() => reset(c.key)}
               onRestart={() => handleRestart(c)}
               onAcknowledge={() => acknowledge(c.key)}
-              onRemove={() => remove(c.key)}
+              onRemove={() => handleRemove(c)}
               onResetCounter={() => handleResetCounter(c)}
             />
           ))}
         </View>
       )}
 
-      <View style={styles.controls}>
-        {canAdd ? (
-          <QuickTimePicker onStart={handleQuickStart} />
-        ) : (
-          <Text style={styles.limitText}>
-            {t.limitInline(MAX_ACTIVE_TIMERS)}
-          </Text>
-        )}
+      {SHOW_QUICK_START && (
+        <View style={styles.controls}>
+          {canAdd ? (
+            <QuickTimePicker onStart={handleQuickStart} />
+          ) : (
+            <Text style={styles.limitText}>
+              {t.limitInline(MAX_ACTIVE_TIMERS)}
+            </Text>
+          )}
+        </View>
+      )}
+
+      {/* ── Saved Timers ────────────────────────────────────── */}
+      <View style={styles.section}>
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>{t.savedTimers}</Text>
+          <TouchableOpacity onPress={() => setFormVisible(true)}>
+            <Text style={styles.addBtn}>{t.addNew}</Text>
+          </TouchableOpacity>
+        </View>
+        <SavedTimersList onSelectTimer={handleSelectTimer} activeIds={openSavedIds} />
       </View>
 
       {/* ── Options ─────────────────────────────────────────── */}
       <View style={styles.options}>
-        <View style={styles.optionRow}>
-          <Text style={styles.optionLabel}>{t.seeThrough}</Text>
-          <Switch
-            value={seeThrough}
-            onValueChange={toggleSeeThrough}
-            trackColor={{ false: colors.surface, true: colors.accentDim }}
-            thumbColor={seeThrough ? colors.accent : colors.textDim}
-            {...webActiveThumb(colors.accent)}
+        <View style={styles.optionColumn}>
+          <View style={styles.sliderHeader}>
+            <Text style={styles.optionLabel}>{t.bubbleOpacity}</Text>
+            <Text style={styles.sliderValue}>{Math.round(bubbleOpacity * 100)}%</Text>
+          </View>
+          <Slider
+            style={styles.slider}
+            minimumValue={MIN_BUBBLE_OPACITY}
+            maximumValue={1}
+            step={0.05}
+            value={bubbleOpacity}
+            onValueChange={setBubbleOpacity}
+            minimumTrackTintColor={colors.accent}
+            maximumTrackTintColor={colors.textDim}
+            thumbTintColor={colors.accent}
+            accessibilityLabel={t.bubbleOpacity}
           />
         </View>
         <View style={styles.optionRow}>
@@ -219,17 +247,6 @@ export function CountdownTimer() {
         )}
       </View>
 
-      {/* ── Saved Timers ────────────────────────────────────── */}
-      <View style={styles.section}>
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>{t.savedTimers}</Text>
-          <TouchableOpacity onPress={() => setFormVisible(true)}>
-            <Text style={styles.addBtn}>{t.addNew}</Text>
-          </TouchableOpacity>
-        </View>
-        <SavedTimersList onSelectTimer={handleSelectTimer} activeIds={openSavedIds} />
-      </View>
-
       <TimerForm
         visible={formVisible}
         onClose={() => setFormVisible(false)}
@@ -247,7 +264,7 @@ export function CountdownTimer() {
             isRunning={c.status === 'running'}
             isFinished={c.status === 'finished'}
             isAlerting={c.alerting}
-            seeThrough={seeThrough}
+            bubbleOpacity={bubbleOpacity}
             onReset={() => reset(c.key)}
             onDoubleTap={() => rewind(c.key)}
             onTap={() => {
@@ -324,6 +341,26 @@ const styles = StyleSheet.create({
     borderRadius: radii.md,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm + 2,
+  },
+  optionColumn: {
+    backgroundColor: colors.bgCard,
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm + 2,
+  },
+  sliderHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  sliderValue: {
+    color: colors.textPrimary,
+    fontSize: 15,
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
+  },
+  slider: {
+    height: 36,
+    marginTop: spacing.xs,
   },
   optionLabel: {
     color: colors.textSecondary,

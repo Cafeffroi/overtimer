@@ -21,7 +21,7 @@ OverTimer is a countdown timer app published by **Atomic Labs**. This policy exp
 
 ## Data stored on your device
 
-Your saved timers (title, duration, set count, dates) and your settings (see-through mode, set count, vibration) are stored **only on your device**, in the app's local storage. They never leave your phone. Uninstalling the app, or clearing its data, deletes them permanently.
+Your saved timers (title, duration, set count, dates) and your settings (bubble opacity, set count, vibration) are stored **only on your device**, in the app's local storage. They never leave your phone. Uninstalling the app, or clearing its data, deletes them permanently.
 
 ## Permissions
 
@@ -65,7 +65,7 @@ OverTimer est une application de minuteur publiée par **Atomic Labs**. Cette po
 
 ## Données stockées sur votre appareil
 
-Vos minuteurs enregistrés (titre, durée, nombre de séries, dates) et vos réglages (mode transparent, nombre de séries, vibration) sont stockés **uniquement sur votre appareil**, dans le stockage local de l'application. Ils ne quittent jamais votre téléphone. Désinstaller l'application, ou effacer ses données, les supprime définitivement.
+Vos minuteurs enregistrés (titre, durée, nombre de séries, dates) et vos réglages (opacité des bulles, nombre de séries, vibration) sont stockés **uniquement sur votre appareil**, dans le stockage local de l'application. Ils ne quittent jamais votre téléphone. Désinstaller l'application, ou effacer ses données, les supprime définitivement.
 
 ## Autorisations
 

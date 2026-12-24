@@ -87,7 +87,7 @@ object OverlayController : BubbleView.Callbacks {
     visible.forEachIndexed { index, timer ->
       val existing = bubbles[timer.key]
       if (existing != null) {
-        existing.first.render(timer, payload.seeThrough, payload.restartLabel)
+        existing.first.render(timer, payload.bubbleOpacity.toFloat(), payload.restartLabel)
         return@forEachIndexed
       }
       val (x, y) = positions[timer.key] ?: Pair(
@@ -106,7 +106,7 @@ object OverlayController : BubbleView.Callbacks {
         this.y = y
       }
       val view = BubbleView(context, this)
-      view.render(timer, payload.seeThrough, payload.restartLabel)
+      view.render(timer, payload.bubbleOpacity.toFloat(), payload.restartLabel)
       runCatching { windowManager.addView(view, params) }
         .onSuccess { bubbles[timer.key] = view to params }
     }
@@ -226,7 +226,13 @@ object OverlayController : BubbleView.Callbacks {
       WindowManager.LayoutParams.FLAG_DIM_BEHIND,
       PixelFormat.TRANSLUCENT,
     ).apply { dimAmount = 0.7f }
-    val menuView = RadialMenuView(context, items) { closeMenu() }
+    val origin = IntArray(2).also { view.getLocationOnScreen(it) }
+    val menuView = RadialMenuView(
+      context,
+      items,
+      origin[0] + view.width / 2,
+      origin[1] + view.height / 2,
+    ) { closeMenu() }
     runCatching { windowManager.addView(menuView, params) }
       .onSuccess { menu = timer.key to menuView }
   }

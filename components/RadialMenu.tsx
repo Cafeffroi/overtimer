@@ -2,16 +2,17 @@
 // Radial menu that appears on long-press of the floating widget.
 // In-app version — the native overlay version will mirror this API.
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
-  View,
   Text,
   TouchableOpacity,
   StyleSheet,
   Animated,
   Modal,
 } from 'react-native';
-import { colors, spacing, radii } from '../utils/theme';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { colors, radii } from '../utils/theme';
+import { MENU_ITEM_SIZE, radialPositions } from '../utils/radialLayout';
 
 export interface RadialMenuItem {
   id: string;
@@ -25,20 +26,20 @@ interface Props {
   items: RadialMenuItem[];
   onSelect: (id: string) => void;
   onClose: () => void;
-  centerX?: number;
-  centerY?: number;
+  centerX: number;
+  centerY: number;
 }
-
-const RADIUS = 90; // distance from center
 
 export function RadialMenu({
   visible,
   items,
   onSelect,
   onClose,
-  centerX = 0,
-  centerY = 0,
+  centerX,
+  centerY,
 }: Props) {
+  const insets = useSafeAreaInsets();
+  const [size, setSize] = useState({ width: 0, height: 0 });
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const scaleAnim = useRef(new Animated.Value(0.5)).current;
 
@@ -66,33 +67,44 @@ export function RadialMenu({
 
   if (!visible) return null;
 
-  const angleStep = (2 * Math.PI) / items.length;
-  const startAngle = -Math.PI / 2; // Start from top
+  const positions = radialPositions(
+    centerX,
+    centerY,
+    {
+      left: insets.left,
+      top: insets.top,
+      right: size.width - insets.right,
+      bottom: size.height - insets.bottom,
+    },
+    items.length,
+  );
 
   return (
-    <Modal transparent visible={visible} onRequestClose={onClose}>
+    <Modal
+      transparent
+      visible={visible}
+      onRequestClose={onClose}
+      statusBarTranslucent
+      navigationBarTranslucent
+    >
       <TouchableOpacity
         style={styles.overlay}
         activeOpacity={1}
         onPress={onClose}
+        onLayout={(e) => setSize(e.nativeEvent.layout)}
       >
-        <Animated.View
+        {size.width > 0 && <Animated.View
           style={[
-            styles.menuContainer,
+            StyleSheet.absoluteFill,
             {
               opacity: fadeAnim,
               transform: [{ scale: scaleAnim }],
+              transformOrigin: [centerX, centerY, 0],
             },
           ]}
         >
-          {/* Center dot */}
-          <View style={styles.centerDot} />
-
-          {/* Menu items arranged in circle */}
           {items.map((item, index) => {
-            const angle = startAngle + index * angleStep;
-            const x = Math.cos(angle) * RADIUS;
-            const y = Math.sin(angle) * RADIUS;
+            const { x, y } = positions[index];
 
             return (
               <TouchableOpacity
@@ -100,7 +112,8 @@ export function RadialMenu({
                 style={[
                   styles.menuItem,
                   {
-                    transform: [{ translateX: x }, { translateY: y }],
+                    left: x - MENU_ITEM_SIZE / 2,
+                    top: y - MENU_ITEM_SIZE / 2,
                     backgroundColor: item.color ?? colors.surface,
                   },
                 ]}
@@ -114,7 +127,7 @@ export function RadialMenu({
               </TouchableOpacity>
             );
           })}
-        </Animated.View>
+        </Animated.View>}
       </TouchableOpacity>
     </Modal>
   );
@@ -124,26 +137,11 @@ const styles = StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.7)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  menuContainer: {
-    width: RADIUS * 2 + 80,
-    height: RADIUS * 2 + 80,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  centerDot: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    backgroundColor: colors.accent,
-    position: 'absolute',
   },
   menuItem: {
     position: 'absolute',
-    width: 72,
-    height: 72,
+    width: MENU_ITEM_SIZE,
+    height: MENU_ITEM_SIZE,
     borderRadius: radii.full,
     alignItems: 'center',
     justifyContent: 'center',

@@ -72,7 +72,7 @@ class BubbleView(
     setOnTouchListener(TouchHandler())
   }
 
-  fun render(timer: OverlayTimer, seeThrough: Boolean, restartLabel: String) {
+  fun render(timer: OverlayTimer, opacity: Float, restartLabel: String) {
     key = timer.key
     val finished = timer.isFinished
     background.setStroke(dp(2f), if (finished) SUCCESS else ACCENT)
@@ -106,7 +106,7 @@ class BubbleView(
     } else {
       blink?.cancel()
       blink = null
-      alpha = if (seeThrough && !finished) 0.75f else 1f
+      alpha = if (finished) 1f else opacity
     }
   }
 

@@ -18,7 +18,7 @@ export interface OverlayTimer {
 export interface OverlaySyncPayload {
   enabled: boolean;
   vibrateOnFinish: boolean;
-  seeThrough: boolean;
+  bubbleOpacity: number;
   notificationTitle: string;
   notificationBody: string;
   restartLabel: string;

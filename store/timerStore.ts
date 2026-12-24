@@ -25,7 +25,7 @@ export interface SavedTimer {
 
 interface TimerState {
   savedTimers: SavedTimer[];
-  seeThrough: boolean;
+  bubbleOpacity: number;
   showStartCount: boolean;
   vibrateOnFinish: boolean;
   floatOverApps: boolean;
@@ -41,7 +41,7 @@ interface TimerActions {
   ) => void;
   incrementStartCount: (id: string) => void;
   resetStartCount: (id: string) => void;
-  toggleSeeThrough: () => void;
+  setBubbleOpacity: (value: number) => void;
   toggleShowStartCount: () => void;
   toggleVibrateOnFinish: () => void;
   setFloatOverApps: (value: boolean) => void;
@@ -57,9 +57,11 @@ const generateId = (): string =>
 
 const STORAGE_KEY = "float-timer-storage";
 
+export const MIN_BUBBLE_OPACITY = 0.1;
+
 const defaultState: TimerState = {
   savedTimers: [],
-  seeThrough: false,
+  bubbleOpacity: 1,
   showStartCount: true,
   vibrateOnFinish: false,
   floatOverApps: false,
@@ -83,8 +85,9 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     AsyncStorage.getItem(STORAGE_KEY).then((raw) => {
       if (raw) {
         try {
-          const { chronometerHistory: _legacy, ...parsed } = JSON.parse(raw);
-          setState((prev) => ({ ...prev, ...parsed }));
+          const { chronometerHistory: _legacy, seeThrough, ...parsed } = JSON.parse(raw);
+          const migrated = seeThrough ? { bubbleOpacity: 0.75 } : {};
+          setState((prev) => ({ ...prev, ...migrated, ...parsed }));
         } catch {}
       }
       setLoaded(true);
@@ -165,8 +168,9 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     }));
   }, []);
 
-  const toggleSeeThrough = useCallback(() => {
-    setState((s) => ({ ...s, seeThrough: !s.seeThrough }));
+  const setBubbleOpacity = useCallback((value: number) => {
+    const bubbleOpacity = Math.min(1, Math.max(MIN_BUBBLE_OPACITY, Math.round(value * 100) / 100));
+    setState((s) => ({ ...s, bubbleOpacity }));
   }, []);
 
   const toggleShowStartCount = useCallback(() => {
@@ -193,7 +197,7 @@ export function TimerProvider({ children }: { children: React.ReactNode }) {
     updateTimer,
     incrementStartCount,
     resetStartCount,
-    toggleSeeThrough,
+    setBubbleOpacity,
     toggleShowStartCount,
     toggleVibrateOnFinish,
     setFloatOverApps,

@@ -28,7 +28,7 @@ interface Props {
   isRunning: boolean;
   isFinished: boolean;
   isAlerting?: boolean;
-  seeThrough: boolean;
+  bubbleOpacity: number;
   onReset: () => void;
   onDoubleTap: () => void;
   onTap?: () => void;
@@ -52,7 +52,7 @@ export function FloatingWidget({
   isRunning,
   isFinished,
   isAlerting = false,
-  seeThrough,
+  bubbleOpacity,
   onReset,
   onDoubleTap,
   onTap,
@@ -62,7 +62,9 @@ export function FloatingWidget({
   onDismiss,
 }: Props) {
   const pan = useRef(new Animated.ValueXY({ x: SCREEN_W - WIDGET_SIZE - 16, y: initialY })).current;
+  const anchorRef = useRef<View>(null);
   const [menuVisible, setMenuVisible] = useState(false);
+  const [menuCenter, setMenuCenter] = useState({ x: 0, y: 0 });
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const longPressFired = useRef(false);
   const lastTapAt = useRef(0);
@@ -113,7 +115,13 @@ export function FloatingWidget({
         longPressFired.current = false;
         longPressTimer.current = setTimeout(() => {
           longPressFired.current = true;
-          setMenuVisible(true);
+          anchorRef.current?.measure((_x, _y, _w, _h, originX, originY) => {
+            setMenuCenter({
+              x: originX + (pan.x as any).__getValue() + WIDGET_SIZE / 2,
+              y: originY + (pan.y as any).__getValue() + WIDGET_SIZE / 2,
+            });
+            setMenuVisible(true);
+          });
         }, 600);
 
         pan.setOffset({
@@ -179,12 +187,13 @@ export function FloatingWidget({
 
   return (
     <>
+      <View ref={anchorRef} style={styles.anchor} collapsable={false} pointerEvents="none" />
       <Animated.View
         style={[
           styles.widget,
           {
             transform: pan.getTranslateTransform(),
-            opacity: alertingNow ? alertBlink : seeThrough && !isFinished ? 0.75 : blinkAnim,
+            opacity: alertingNow ? alertBlink : !isFinished ? bubbleOpacity : blinkAnim,
             borderColor,
           },
         ]}
@@ -219,14 +228,25 @@ export function FloatingWidget({
         items={radialItems(startCount)}
         onSelect={handleRadialSelect}
         onClose={() => setMenuVisible(false)}
+        centerX={menuCenter.x}
+        centerY={menuCenter.y}
       />
     </>
   );
 }
 
 const styles = StyleSheet.create({
+  anchor: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    width: 1,
+    height: 1,
+  },
   widget: {
     position: 'absolute',
+    top: 0,
+    left: 0,
     width: WIDGET_SIZE,
     height: WIDGET_SIZE,
     borderRadius: WIDGET_SIZE / 2,

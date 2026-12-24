@@ -38,7 +38,7 @@ export function useSystemOverlay({
   const floatOverApps = useTimerStore((s) => s.floatOverApps);
   const setFloatOverApps = useTimerStore((s) => s.setFloatOverApps);
   const vibrateOnFinish = useTimerStore((s) => s.vibrateOnFinish);
-  const seeThrough = useTimerStore((s) => s.seeThrough);
+  const bubbleOpacity = useTimerStore((s) => s.bubbleOpacity);
   const loaded = useTimerStore((s) => s.loaded);
   const overlayPrompted = useTimerStore((s) => s.overlayPrompted);
   const markOverlayPrompted = useTimerStore((s) => s.markOverlayPrompted);
@@ -76,7 +76,7 @@ export function useSystemOverlay({
     syncOverlay({
       enabled: floatOverApps,
       vibrateOnFinish,
-      seeThrough,
+      bubbleOpacity,
       notificationTitle: 'OverTimer',
       notificationBody: t.notificationActive(active),
       restartLabel: t.restart,
@@ -95,7 +95,7 @@ export function useSystemOverlay({
         startCount: startCountOfRef.current(c),
       })),
     });
-  }, [signature, floatOverApps, vibrateOnFinish, seeThrough]);
+  }, [signature, floatOverApps, vibrateOnFinish, bubbleOpacity]);
 
   useEffect(() => {
     const sub = addOverlayActionListener((e: OverlayAction) => {
